@@ -185,15 +185,6 @@
   "level": 1
  },
  {
-  "id": "jarang",
-  "pos": "adverb",
-  "en": [
-   "rarely",
-   "seldom"
-  ],
-  "level": 1
- },
- {
   "id": "sudah",
   "pos": "adverb",
   "en": [
@@ -254,15 +245,6 @@
   "level": 1
  },
  {
-  "id": "akhirnya",
-  "pos": "adverb",
-  "en": [
-   "finally",
-   "eventually"
-  ],
-  "level": 1
- },
- {
   "id": "membuat",
   "pos": "verb",
   "en": [
@@ -277,15 +259,6 @@
   "en": [
    "use",
    "utilize"
-  ],
-  "level": 1
- },
- {
-  "id": "menunjukkan",
-  "pos": "verb",
-  "en": [
-   "show",
-   "indicate"
   ],
   "level": 1
  },
@@ -333,127 +306,6 @@
    "choose",
    "select",
    "pick"
-  ],
-  "level": 1
- },
- {
-  "id": "mencapai",
-  "pos": "verb",
-  "en": [
-   "achieve",
-   "reach"
-  ],
-  "level": 1
- },
- {
-  "id": "menghindari",
-  "pos": "verb",
-  "en": [
-   "avoid"
-  ],
-  "level": 1
- },
- {
-  "id": "mempertimbangkan",
-  "pos": "verb",
-  "en": [
-   "consider"
-  ],
-  "level": 1
- },
- {
-  "id": "mengembangkan",
-  "pos": "verb",
-  "en": [
-   "develop"
-  ],
-  "level": 1
- },
- {
-  "id": "menghasilkan",
-  "pos": "verb",
-  "en": [
-   "produce",
-   "generate"
-  ],
-  "level": 1
- },
- {
-  "id": "mempengaruhi",
-  "pos": "verb",
-  "en": [
-   "affect",
-   "influence"
-  ],
-  "level": 1
- },
- {
-  "id": "menentukan",
-  "pos": "verb",
-  "en": [
-   "determine",
-   "decide"
-  ],
-  "level": 1
- },
- {
-  "id": "menyediakan",
-  "pos": "verb",
-  "en": [
-   "provide"
-  ],
-  "level": 1
- },
- {
-  "id": "memperoleh",
-  "pos": "verb",
-  "en": [
-   "obtain",
-   "get",
-   "gain"
-  ],
-  "level": 1
- },
- {
-  "id": "menggambarkan",
-  "pos": "verb",
-  "en": [
-   "describe",
-   "depict"
-  ],
-  "level": 1
- },
- {
-  "id": "membandingkan",
-  "pos": "verb",
-  "en": [
-   "compare"
-  ],
-  "level": 1
- },
- {
-  "id": "menyimpulkan",
-  "pos": "verb",
-  "en": [
-   "conclude"
-  ],
-  "level": 1
- },
- {
-  "id": "penelitian",
-  "pos": "noun",
-  "en": [
-   "research",
-   "study"
-  ],
-  "level": 1
- },
- {
-  "id": "perkembangan",
-  "pos": "noun",
-  "en": [
-   "development",
-   "growth"
   ],
   "level": 1
  },
@@ -555,15 +407,6 @@
   "level": 1
  },
  {
-  "id": "tingkat",
-  "pos": "noun",
-  "en": [
-   "level",
-   "rate"
-  ],
-  "level": 1
- },
- {
   "id": "proses",
   "pos": "noun",
   "en": [
@@ -630,45 +473,10 @@
   "level": 1
  },
  {
-  "id": "kesamaan",
-  "pos": "noun",
-  "en": [
-   "similarity"
-  ],
-  "level": 1
- },
- {
-  "id": "bukti",
-  "pos": "noun",
-  "en": [
-   "evidence",
-   "proof"
-  ],
-  "level": 1
- },
- {
   "id": "pendapat",
   "pos": "noun",
   "en": [
    "opinion"
-  ],
-  "level": 1
- },
- {
-  "id": "kenyataan",
-  "pos": "noun",
-  "en": [
-   "reality",
-   "fact"
-  ],
-  "level": 1
- },
- {
-  "id": "kemampuan",
-  "pos": "noun",
-  "en": [
-   "ability",
-   "capability"
   ],
   "level": 1
  },
@@ -681,70 +489,12 @@
   "level": 1
  },
  {
-  "id": "keberhasilan",
-  "pos": "noun",
-  "en": [
-   "success"
-  ],
-  "level": 1
- },
- {
-  "id": "kegagalan",
-  "pos": "noun",
-  "en": [
-   "failure"
-  ],
-  "level": 1
- },
- {
-  "id": "tantangan",
-  "pos": "noun",
-  "en": [
-   "challenge"
-  ],
-  "level": 1
- },
- {
   "id": "keuntungan",
   "pos": "noun",
   "en": [
    "advantage",
    "benefit",
    "profit"
-  ],
-  "level": 1
- },
- {
-  "id": "kerugian",
-  "pos": "noun",
-  "en": [
-   "disadvantage",
-   "loss"
-  ],
-  "level": 1
- },
- {
-  "id": "dampak",
-  "pos": "noun",
-  "en": [
-   "impact",
-   "effect"
-  ],
-  "level": 1
- },
- {
-  "id": "faktor",
-  "pos": "noun",
-  "en": [
-   "factor"
-  ],
-  "level": 1
- },
- {
-  "id": "sumber",
-  "pos": "noun",
-  "en": [
-   "source"
   ],
   "level": 1
  },
@@ -869,5 +619,3197 @@
    "by oneself"
   ],
   "level": 1
+ },
+ {
+  "id": "orang",
+  "pos": "noun",
+  "en": [
+   "person",
+   "people"
+  ],
+  "level": 1
+ },
+ {
+  "id": "anak",
+  "pos": "noun",
+  "en": [
+   "child",
+   "kid"
+  ],
+  "level": 1
+ },
+ {
+  "id": "teman",
+  "pos": "noun",
+  "en": [
+   "friend"
+  ],
+  "level": 1
+ },
+ {
+  "id": "keluarga",
+  "pos": "noun",
+  "en": [
+   "family"
+  ],
+  "level": 1
+ },
+ {
+  "id": "ibu",
+  "pos": "noun",
+  "en": [
+   "mother",
+   "mom"
+  ],
+  "level": 1
+ },
+ {
+  "id": "ayah",
+  "pos": "noun",
+  "en": [
+   "father",
+   "dad"
+  ],
+  "level": 1
+ },
+ {
+  "id": "guru",
+  "pos": "noun",
+  "en": [
+   "teacher"
+  ],
+  "level": 1
+ },
+ {
+  "id": "siswa",
+  "pos": "noun",
+  "en": [
+   "student"
+  ],
+  "level": 1
+ },
+ {
+  "id": "rumah",
+  "pos": "noun",
+  "en": [
+   "house",
+   "home"
+  ],
+  "level": 1
+ },
+ {
+  "id": "sekolah",
+  "pos": "noun",
+  "en": [
+   "school"
+  ],
+  "level": 1
+ },
+ {
+  "id": "kantor",
+  "pos": "noun",
+  "en": [
+   "office"
+  ],
+  "level": 1
+ },
+ {
+  "id": "pasar",
+  "pos": "noun",
+  "en": [
+   "market"
+  ],
+  "level": 1
+ },
+ {
+  "id": "buku",
+  "pos": "noun",
+  "en": [
+   "book"
+  ],
+  "level": 1
+ },
+ {
+  "id": "makanan",
+  "pos": "noun",
+  "en": [
+   "food",
+   "meal"
+  ],
+  "level": 1
+ },
+ {
+  "id": "air",
+  "pos": "noun",
+  "en": [
+   "water"
+  ],
+  "level": 1
+ },
+ {
+  "id": "uang",
+  "pos": "noun",
+  "en": [
+   "money"
+  ],
+  "level": 1
+ },
+ {
+  "id": "mobil",
+  "pos": "noun",
+  "en": [
+   "car"
+  ],
+  "level": 1
+ },
+ {
+  "id": "kota",
+  "pos": "noun",
+  "en": [
+   "city",
+   "town"
+  ],
+  "level": 1
+ },
+ {
+  "id": "negara",
+  "pos": "noun",
+  "en": [
+   "country",
+   "nation"
+  ],
+  "level": 1
+ },
+ {
+  "id": "dunia",
+  "pos": "noun",
+  "en": [
+   "world"
+  ],
+  "level": 1
+ },
+ {
+  "id": "hari",
+  "pos": "noun",
+  "en": [
+   "day"
+  ],
+  "level": 1
+ },
+ {
+  "id": "pagi",
+  "pos": "noun",
+  "en": [
+   "morning"
+  ],
+  "level": 1
+ },
+ {
+  "id": "malam",
+  "pos": "noun",
+  "en": [
+   "night",
+   "evening"
+  ],
+  "level": 1
+ },
+ {
+  "id": "waktu",
+  "pos": "noun",
+  "en": [
+   "time"
+  ],
+  "level": 1
+ },
+ {
+  "id": "nama",
+  "pos": "noun",
+  "en": [
+   "name"
+  ],
+  "level": 1
+ },
+ {
+  "id": "cerita",
+  "pos": "noun",
+  "en": [
+   "story"
+  ],
+  "level": 1
+ },
+ {
+  "id": "makan",
+  "pos": "verb",
+  "en": [
+   "eat"
+  ],
+  "level": 1
+ },
+ {
+  "id": "minum",
+  "pos": "verb",
+  "en": [
+   "drink"
+  ],
+  "level": 1
+ },
+ {
+  "id": "tidur",
+  "pos": "verb",
+  "en": [
+   "sleep"
+  ],
+  "level": 1
+ },
+ {
+  "id": "bangun",
+  "pos": "verb",
+  "en": [
+   "wake up",
+   "get up"
+  ],
+  "level": 1
+ },
+ {
+  "id": "berjalan",
+  "pos": "verb",
+  "en": [
+   "walk"
+  ],
+  "level": 1
+ },
+ {
+  "id": "berlari",
+  "pos": "verb",
+  "en": [
+   "run"
+  ],
+  "level": 1
+ },
+ {
+  "id": "membaca",
+  "pos": "verb",
+  "en": [
+   "read"
+  ],
+  "level": 1
+ },
+ {
+  "id": "menulis",
+  "pos": "verb",
+  "en": [
+   "write"
+  ],
+  "level": 1
+ },
+ {
+  "id": "berbicara",
+  "pos": "verb",
+  "en": [
+   "speak",
+   "talk"
+  ],
+  "level": 1
+ },
+ {
+  "id": "mendengar",
+  "pos": "verb",
+  "en": [
+   "hear",
+   "listen"
+  ],
+  "level": 1
+ },
+ {
+  "id": "melihat",
+  "pos": "verb",
+  "en": [
+   "see",
+   "look"
+  ],
+  "level": 1
+ },
+ {
+  "id": "membeli",
+  "pos": "verb",
+  "en": [
+   "buy",
+   "purchase"
+  ],
+  "level": 1
+ },
+ {
+  "id": "menjual",
+  "pos": "verb",
+  "en": [
+   "sell"
+  ],
+  "level": 1
+ },
+ {
+  "id": "membayar",
+  "pos": "verb",
+  "en": [
+   "pay"
+  ],
+  "level": 1
+ },
+ {
+  "id": "bekerja",
+  "pos": "verb",
+  "en": [
+   "work"
+  ],
+  "level": 1
+ },
+ {
+  "id": "belajar",
+  "pos": "verb",
+  "en": [
+   "study",
+   "learn"
+  ],
+  "level": 1
+ },
+ {
+  "id": "bermain",
+  "pos": "verb",
+  "en": [
+   "play"
+  ],
+  "level": 1
+ },
+ {
+  "id": "datang",
+  "pos": "verb",
+  "en": [
+   "come",
+   "arrive"
+  ],
+  "level": 1
+ },
+ {
+  "id": "pergi",
+  "pos": "verb",
+  "en": [
+   "go",
+   "leave"
+  ],
+  "level": 1
+ },
+ {
+  "id": "membuka",
+  "pos": "verb",
+  "en": [
+   "open"
+  ],
+  "level": 1
+ },
+ {
+  "id": "menutup",
+  "pos": "verb",
+  "en": [
+   "close",
+   "shut"
+  ],
+  "level": 1
+ },
+ {
+  "id": "memberi",
+  "pos": "verb",
+  "en": [
+   "give"
+  ],
+  "level": 1
+ },
+ {
+  "id": "menerima",
+  "pos": "verb",
+  "en": [
+   "receive",
+   "accept"
+  ],
+  "level": 1
+ },
+ {
+  "id": "mengambil",
+  "pos": "verb",
+  "en": [
+   "take"
+  ],
+  "level": 1
+ },
+ {
+  "id": "mencari",
+  "pos": "verb",
+  "en": [
+   "search",
+   "look for"
+  ],
+  "level": 1
+ },
+ {
+  "id": "menemukan",
+  "pos": "verb",
+  "en": [
+   "find",
+   "discover"
+  ],
+  "level": 1
+ },
+ {
+  "id": "membantu",
+  "pos": "verb",
+  "en": [
+   "help",
+   "assist"
+  ],
+  "level": 1
+ },
+ {
+  "id": "menunggu",
+  "pos": "verb",
+  "en": [
+   "wait"
+  ],
+  "level": 1
+ },
+ {
+  "id": "baik",
+  "pos": "adjective",
+  "en": [
+   "good"
+  ],
+  "level": 1
+ },
+ {
+  "id": "buruk",
+  "pos": "adjective",
+  "en": [
+   "bad"
+  ],
+  "level": 1
+ },
+ {
+  "id": "benar",
+  "pos": "adjective",
+  "en": [
+   "true",
+   "right",
+   "correct"
+  ],
+  "level": 1
+ },
+ {
+  "id": "salah",
+  "pos": "adjective",
+  "en": [
+   "wrong",
+   "false"
+  ],
+  "level": 1
+ },
+ {
+  "id": "senang",
+  "pos": "adjective",
+  "en": [
+   "happy",
+   "glad"
+  ],
+  "level": 1
+ },
+ {
+  "id": "sedih",
+  "pos": "adjective",
+  "en": [
+   "sad"
+  ],
+  "level": 1
+ },
+ {
+  "id": "marah",
+  "pos": "adjective",
+  "en": [
+   "angry",
+   "mad"
+  ],
+  "level": 1
+ },
+ {
+  "id": "lelah",
+  "pos": "adjective",
+  "en": [
+   "tired"
+  ],
+  "level": 1
+ },
+ {
+  "id": "lapar",
+  "pos": "adjective",
+  "en": [
+   "hungry"
+  ],
+  "level": 1
+ },
+ {
+  "id": "sehat",
+  "pos": "adjective",
+  "en": [
+   "healthy"
+  ],
+  "level": 1
+ },
+ {
+  "id": "sakit",
+  "pos": "adjective",
+  "en": [
+   "sick",
+   "ill"
+  ],
+  "level": 1
+ },
+ {
+  "id": "bersih",
+  "pos": "adjective",
+  "en": [
+   "clean"
+  ],
+  "level": 1
+ },
+ {
+  "id": "kotor",
+  "pos": "adjective",
+  "en": [
+   "dirty"
+  ],
+  "level": 1
+ },
+ {
+  "id": "panas",
+  "pos": "adjective",
+  "en": [
+   "hot"
+  ],
+  "level": 1
+ },
+ {
+  "id": "dingin",
+  "pos": "adjective",
+  "en": [
+   "cold"
+  ],
+  "level": 1
+ },
+ {
+  "id": "gelap",
+  "pos": "adjective",
+  "en": [
+   "dark"
+  ],
+  "level": 1
+ },
+ {
+  "id": "terang",
+  "pos": "adjective",
+  "en": [
+   "bright",
+   "light"
+  ],
+  "level": 1
+ },
+ {
+  "id": "murah",
+  "pos": "adjective",
+  "en": [
+   "cheap",
+   "inexpensive"
+  ],
+  "level": 1
+ },
+ {
+  "id": "mahal",
+  "pos": "adjective",
+  "en": [
+   "expensive"
+  ],
+  "level": 1
+ },
+ {
+  "id": "dekat",
+  "pos": "adjective",
+  "en": [
+   "near",
+   "close"
+  ],
+  "level": 1
+ },
+ {
+  "id": "jauh",
+  "pos": "adjective",
+  "en": [
+   "far",
+   "distant"
+  ],
+  "level": 1
+ },
+ {
+  "id": "panjang",
+  "pos": "adjective",
+  "en": [
+   "long"
+  ],
+  "level": 1
+ },
+ {
+  "id": "pendek",
+  "pos": "adjective",
+  "en": [
+   "short"
+  ],
+  "level": 1
+ },
+ {
+  "id": "pintar",
+  "pos": "adjective",
+  "en": [
+   "smart",
+   "clever"
+  ],
+  "level": 1
+ },
+ {
+  "id": "jarang",
+  "pos": "adverb",
+  "en": [
+   "rarely",
+   "seldom"
+  ],
+  "level": 2
+ },
+ {
+  "id": "akhirnya",
+  "pos": "adverb",
+  "en": [
+   "finally",
+   "eventually"
+  ],
+  "level": 2
+ },
+ {
+  "id": "menunjukkan",
+  "pos": "verb",
+  "en": [
+   "show",
+   "indicate"
+  ],
+  "level": 2
+ },
+ {
+  "id": "mencapai",
+  "pos": "verb",
+  "en": [
+   "achieve",
+   "reach"
+  ],
+  "level": 2
+ },
+ {
+  "id": "menghindari",
+  "pos": "verb",
+  "en": [
+   "avoid"
+  ],
+  "level": 2
+ },
+ {
+  "id": "mempertimbangkan",
+  "pos": "verb",
+  "en": [
+   "consider"
+  ],
+  "level": 2
+ },
+ {
+  "id": "mengembangkan",
+  "pos": "verb",
+  "en": [
+   "develop"
+  ],
+  "level": 2
+ },
+ {
+  "id": "menghasilkan",
+  "pos": "verb",
+  "en": [
+   "produce",
+   "generate"
+  ],
+  "level": 2
+ },
+ {
+  "id": "mempengaruhi",
+  "pos": "verb",
+  "en": [
+   "affect",
+   "influence"
+  ],
+  "level": 2
+ },
+ {
+  "id": "menentukan",
+  "pos": "verb",
+  "en": [
+   "determine",
+   "decide"
+  ],
+  "level": 2
+ },
+ {
+  "id": "menyediakan",
+  "pos": "verb",
+  "en": [
+   "provide"
+  ],
+  "level": 2
+ },
+ {
+  "id": "memperoleh",
+  "pos": "verb",
+  "en": [
+   "obtain",
+   "get",
+   "gain"
+  ],
+  "level": 2
+ },
+ {
+  "id": "menggambarkan",
+  "pos": "verb",
+  "en": [
+   "describe",
+   "depict"
+  ],
+  "level": 2
+ },
+ {
+  "id": "membandingkan",
+  "pos": "verb",
+  "en": [
+   "compare"
+  ],
+  "level": 2
+ },
+ {
+  "id": "menyimpulkan",
+  "pos": "verb",
+  "en": [
+   "conclude"
+  ],
+  "level": 2
+ },
+ {
+  "id": "penelitian",
+  "pos": "noun",
+  "en": [
+   "research",
+   "study"
+  ],
+  "level": 2
+ },
+ {
+  "id": "perkembangan",
+  "pos": "noun",
+  "en": [
+   "development",
+   "growth"
+  ],
+  "level": 2
+ },
+ {
+  "id": "tingkat",
+  "pos": "noun",
+  "en": [
+   "level",
+   "rate"
+  ],
+  "level": 2
+ },
+ {
+  "id": "kesamaan",
+  "pos": "noun",
+  "en": [
+   "similarity"
+  ],
+  "level": 2
+ },
+ {
+  "id": "bukti",
+  "pos": "noun",
+  "en": [
+   "evidence",
+   "proof"
+  ],
+  "level": 2
+ },
+ {
+  "id": "kenyataan",
+  "pos": "noun",
+  "en": [
+   "reality",
+   "fact"
+  ],
+  "level": 2
+ },
+ {
+  "id": "kemampuan",
+  "pos": "noun",
+  "en": [
+   "ability",
+   "capability"
+  ],
+  "level": 2
+ },
+ {
+  "id": "keberhasilan",
+  "pos": "noun",
+  "en": [
+   "success"
+  ],
+  "level": 2
+ },
+ {
+  "id": "kegagalan",
+  "pos": "noun",
+  "en": [
+   "failure"
+  ],
+  "level": 2
+ },
+ {
+  "id": "tantangan",
+  "pos": "noun",
+  "en": [
+   "challenge"
+  ],
+  "level": 2
+ },
+ {
+  "id": "kerugian",
+  "pos": "noun",
+  "en": [
+   "disadvantage",
+   "loss"
+  ],
+  "level": 2
+ },
+ {
+  "id": "dampak",
+  "pos": "noun",
+  "en": [
+   "impact",
+   "effect"
+  ],
+  "level": 2
+ },
+ {
+  "id": "faktor",
+  "pos": "noun",
+  "en": [
+   "factor"
+  ],
+  "level": 2
+ },
+ {
+  "id": "sumber",
+  "pos": "noun",
+  "en": [
+   "source"
+  ],
+  "level": 2
+ },
+ {
+  "id": "mengatasi",
+  "pos": "verb",
+  "en": [
+   "overcome",
+   "handle",
+   "tackle"
+  ],
+  "level": 2
+ },
+ {
+  "id": "menyelesaikan",
+  "pos": "verb",
+  "en": [
+   "solve",
+   "finish",
+   "complete"
+  ],
+  "level": 2
+ },
+ {
+  "id": "memperbaiki",
+  "pos": "verb",
+  "en": [
+   "fix",
+   "repair",
+   "improve"
+  ],
+  "level": 2
+ },
+ {
+  "id": "memeriksa",
+  "pos": "verb",
+  "en": [
+   "check",
+   "examine",
+   "inspect"
+  ],
+  "level": 2
+ },
+ {
+  "id": "mengatur",
+  "pos": "verb",
+  "en": [
+   "arrange",
+   "organize",
+   "manage"
+  ],
+  "level": 2
+ },
+ {
+  "id": "merencanakan",
+  "pos": "verb",
+  "en": [
+   "plan"
+  ],
+  "level": 2
+ },
+ {
+  "id": "mempersiapkan",
+  "pos": "verb",
+  "en": [
+   "prepare"
+  ],
+  "level": 2
+ },
+ {
+  "id": "mengumumkan",
+  "pos": "verb",
+  "en": [
+   "announce"
+  ],
+  "level": 2
+ },
+ {
+  "id": "melaporkan",
+  "pos": "verb",
+  "en": [
+   "report"
+  ],
+  "level": 2
+ },
+ {
+  "id": "menyarankan",
+  "pos": "verb",
+  "en": [
+   "suggest",
+   "recommend",
+   "advise"
+  ],
+  "level": 2
+ },
+ {
+  "id": "menolak",
+  "pos": "verb",
+  "en": [
+   "refuse",
+   "reject",
+   "decline"
+  ],
+  "level": 2
+ },
+ {
+  "id": "menyetujui",
+  "pos": "verb",
+  "en": [
+   "agree",
+   "approve"
+  ],
+  "level": 2
+ },
+ {
+  "id": "mempercayai",
+  "pos": "verb",
+  "en": [
+   "trust",
+   "believe"
+  ],
+  "level": 2
+ },
+ {
+  "id": "meragukan",
+  "pos": "verb",
+  "en": [
+   "doubt"
+  ],
+  "level": 2
+ },
+ {
+  "id": "mengingatkan",
+  "pos": "verb",
+  "en": [
+   "remind"
+  ],
+  "level": 2
+ },
+ {
+  "id": "melupakan",
+  "pos": "verb",
+  "en": [
+   "forget"
+  ],
+  "level": 2
+ },
+ {
+  "id": "menyesal",
+  "pos": "verb",
+  "en": [
+   "regret"
+  ],
+  "level": 2
+ },
+ {
+  "id": "berharap",
+  "pos": "verb",
+  "en": [
+   "hope",
+   "expect"
+  ],
+  "level": 2
+ },
+ {
+  "id": "memastikan",
+  "pos": "verb",
+  "en": [
+   "ensure",
+   "make sure",
+   "confirm"
+  ],
+  "level": 2
+ },
+ {
+  "id": "membuktikan",
+  "pos": "verb",
+  "en": [
+   "prove"
+  ],
+  "level": 2
+ },
+ {
+  "id": "mengakui",
+  "pos": "verb",
+  "en": [
+   "admit",
+   "acknowledge"
+  ],
+  "level": 2
+ },
+ {
+  "id": "menyangkal",
+  "pos": "verb",
+  "en": [
+   "deny"
+  ],
+  "level": 2
+ },
+ {
+  "id": "mengeluh",
+  "pos": "verb",
+  "en": [
+   "complain"
+  ],
+  "level": 2
+ },
+ {
+  "id": "memuji",
+  "pos": "verb",
+  "en": [
+   "praise"
+  ],
+  "level": 2
+ },
+ {
+  "id": "menghargai",
+  "pos": "verb",
+  "en": [
+   "appreciate",
+   "respect"
+  ],
+  "level": 2
+ },
+ {
+  "id": "melindungi",
+  "pos": "verb",
+  "en": [
+   "protect"
+  ],
+  "level": 2
+ },
+ {
+  "id": "merusak",
+  "pos": "verb",
+  "en": [
+   "damage",
+   "destroy"
+  ],
+  "level": 2
+ },
+ {
+  "id": "mengganggu",
+  "pos": "verb",
+  "en": [
+   "disturb",
+   "bother"
+  ],
+  "level": 2
+ },
+ {
+  "id": "menunda",
+  "pos": "verb",
+  "en": [
+   "delay",
+   "postpone"
+  ],
+  "level": 2
+ },
+ {
+  "id": "membatalkan",
+  "pos": "verb",
+  "en": [
+   "cancel"
+  ],
+  "level": 2
+ },
+ {
+  "id": "melanjutkan",
+  "pos": "verb",
+  "en": [
+   "continue",
+   "resume"
+  ],
+  "level": 2
+ },
+ {
+  "id": "mengulang",
+  "pos": "verb",
+  "en": [
+   "repeat"
+  ],
+  "level": 2
+ },
+ {
+  "id": "mengganti",
+  "pos": "verb",
+  "en": [
+   "replace",
+   "change"
+  ],
+  "level": 2
+ },
+ {
+  "id": "mengumpulkan",
+  "pos": "verb",
+  "en": [
+   "collect",
+   "gather"
+  ],
+  "level": 2
+ },
+ {
+  "id": "mengundang",
+  "pos": "verb",
+  "en": [
+   "invite"
+  ],
+  "level": 2
+ },
+ {
+  "id": "mengunjungi",
+  "pos": "verb",
+  "en": [
+   "visit"
+  ],
+  "level": 2
+ },
+ {
+  "id": "berhasil",
+  "pos": "verb",
+  "en": [
+   "succeed"
+  ],
+  "level": 2
+ },
+ {
+  "id": "menyerah",
+  "pos": "verb",
+  "en": [
+   "give up",
+   "surrender"
+  ],
+  "level": 2
+ },
+ {
+  "id": "bertahan",
+  "pos": "verb",
+  "en": [
+   "survive",
+   "endure"
+  ],
+  "level": 2
+ },
+ {
+  "id": "tumbuh",
+  "pos": "verb",
+  "en": [
+   "grow"
+  ],
+  "level": 2
+ },
+ {
+  "id": "menyebar",
+  "pos": "verb",
+  "en": [
+   "spread"
+  ],
+  "level": 2
+ },
+ {
+  "id": "menghilang",
+  "pos": "verb",
+  "en": [
+   "disappear",
+   "vanish"
+  ],
+  "level": 2
+ },
+ {
+  "id": "muncul",
+  "pos": "verb",
+  "en": [
+   "appear",
+   "emerge"
+  ],
+  "level": 2
+ },
+ {
+  "id": "bekerja sama",
+  "pos": "verb",
+  "en": [
+   "cooperate",
+   "collaborate"
+  ],
+  "level": 2
+ },
+ {
+  "id": "tanggung jawab",
+  "pos": "noun",
+  "en": [
+   "responsibility"
+  ],
+  "level": 2
+ },
+ {
+  "id": "kewajiban",
+  "pos": "noun",
+  "en": [
+   "obligation",
+   "duty"
+  ],
+  "level": 2
+ },
+ {
+  "id": "aturan",
+  "pos": "noun",
+  "en": [
+   "rule",
+   "regulation"
+  ],
+  "level": 2
+ },
+ {
+  "id": "izin",
+  "pos": "noun",
+  "en": [
+   "permission"
+  ],
+  "level": 2
+ },
+ {
+  "id": "larangan",
+  "pos": "noun",
+  "en": [
+   "prohibition",
+   "ban"
+  ],
+  "level": 2
+ },
+ {
+  "id": "peringatan",
+  "pos": "noun",
+  "en": [
+   "warning"
+  ],
+  "level": 2
+ },
+ {
+  "id": "nasihat",
+  "pos": "noun",
+  "en": [
+   "advice"
+  ],
+  "level": 2
+ },
+ {
+  "id": "dukungan",
+  "pos": "noun",
+  "en": [
+   "support"
+  ],
+  "level": 2
+ },
+ {
+  "id": "perhatian",
+  "pos": "noun",
+  "en": [
+   "attention"
+  ],
+  "level": 2
+ },
+ {
+  "id": "keterampilan",
+  "pos": "noun",
+  "en": [
+   "skill"
+  ],
+  "level": 2
+ },
+ {
+  "id": "prestasi",
+  "pos": "noun",
+  "en": [
+   "achievement"
+  ],
+  "level": 2
+ },
+ {
+  "id": "penghargaan",
+  "pos": "noun",
+  "en": [
+   "award",
+   "appreciation"
+  ],
+  "level": 2
+ },
+ {
+  "id": "persiapan",
+  "pos": "noun",
+  "en": [
+   "preparation"
+  ],
+  "level": 2
+ },
+ {
+  "id": "rencana",
+  "pos": "noun",
+  "en": [
+   "plan"
+  ],
+  "level": 2
+ },
+ {
+  "id": "jadwal",
+  "pos": "noun",
+  "en": [
+   "schedule"
+  ],
+  "level": 2
+ },
+ {
+  "id": "catatan",
+  "pos": "noun",
+  "en": [
+   "note",
+   "record"
+  ],
+  "level": 2
+ },
+ {
+  "id": "ringkasan",
+  "pos": "noun",
+  "en": [
+   "summary"
+  ],
+  "level": 2
+ },
+ {
+  "id": "pertanyaan",
+  "pos": "noun",
+  "en": [
+   "question"
+  ],
+  "level": 2
+ },
+ {
+  "id": "jawaban",
+  "pos": "noun",
+  "en": [
+   "answer",
+   "reply"
+  ],
+  "level": 2
+ },
+ {
+  "id": "diskusi",
+  "pos": "noun",
+  "en": [
+   "discussion"
+  ],
+  "level": 2
+ },
+ {
+  "id": "pertemuan",
+  "pos": "noun",
+  "en": [
+   "meeting"
+  ],
+  "level": 2
+ },
+ {
+  "id": "wawancara",
+  "pos": "noun",
+  "en": [
+   "interview"
+  ],
+  "level": 2
+ },
+ {
+  "id": "perjalanan",
+  "pos": "noun",
+  "en": [
+   "journey",
+   "trip"
+  ],
+  "level": 2
+ },
+ {
+  "id": "liburan",
+  "pos": "noun",
+  "en": [
+   "holiday",
+   "vacation"
+  ],
+  "level": 2
+ },
+ {
+  "id": "cuaca",
+  "pos": "noun",
+  "en": [
+   "weather"
+  ],
+  "level": 2
+ },
+ {
+  "id": "iklim",
+  "pos": "noun",
+  "en": [
+   "climate"
+  ],
+  "level": 2
+ },
+ {
+  "id": "bencana alam",
+  "pos": "noun",
+  "en": [
+   "natural disaster"
+  ],
+  "level": 2
+ },
+ {
+  "id": "polusi",
+  "pos": "noun",
+  "en": [
+   "pollution"
+  ],
+  "level": 2
+ },
+ {
+  "id": "daur ulang",
+  "pos": "noun",
+  "en": [
+   "recycling",
+   "recycle"
+  ],
+  "level": 2
+ },
+ {
+  "id": "keamanan",
+  "pos": "noun",
+  "en": [
+   "security",
+   "safety"
+  ],
+  "level": 2
+ },
+ {
+  "id": "anggaran",
+  "pos": "noun",
+  "en": [
+   "budget"
+  ],
+  "level": 2
+ },
+ {
+  "id": "biaya",
+  "pos": "noun",
+  "en": [
+   "cost",
+   "expense"
+  ],
+  "level": 2
+ },
+ {
+  "id": "pendapatan",
+  "pos": "noun",
+  "en": [
+   "income",
+   "revenue"
+  ],
+  "level": 2
+ },
+ {
+  "id": "tabungan",
+  "pos": "noun",
+  "en": [
+   "savings"
+  ],
+  "level": 2
+ },
+ {
+  "id": "pelanggan",
+  "pos": "noun",
+  "en": [
+   "customer",
+   "client"
+  ],
+  "level": 2
+ },
+ {
+  "id": "layanan",
+  "pos": "noun",
+  "en": [
+   "service"
+  ],
+  "level": 2
+ },
+ {
+  "id": "bertanggung jawab",
+  "pos": "adjective",
+  "en": [
+   "responsible"
+  ],
+  "level": 2
+ },
+ {
+  "id": "khawatir",
+  "pos": "adjective",
+  "en": [
+   "worried",
+   "anxious"
+  ],
+  "level": 2
+ },
+ {
+  "id": "kecewa",
+  "pos": "adjective",
+  "en": [
+   "disappointed"
+  ],
+  "level": 2
+ },
+ {
+  "id": "bangga",
+  "pos": "adjective",
+  "en": [
+   "proud"
+  ],
+  "level": 2
+ },
+ {
+  "id": "gugup",
+  "pos": "adjective",
+  "en": [
+   "nervous"
+  ],
+  "level": 2
+ },
+ {
+  "id": "percaya diri",
+  "pos": "adjective",
+  "en": [
+   "confident"
+  ],
+  "level": 2
+ },
+ {
+  "id": "berani",
+  "pos": "adjective",
+  "en": [
+   "brave",
+   "courageous"
+  ],
+  "level": 2
+ },
+ {
+  "id": "bijaksana",
+  "pos": "adjective",
+  "en": [
+   "wise"
+  ],
+  "level": 2
+ },
+ {
+  "id": "adil",
+  "pos": "adjective",
+  "en": [
+   "fair",
+   "just"
+  ],
+  "level": 2
+ },
+ {
+  "id": "sopan",
+  "pos": "adjective",
+  "en": [
+   "polite"
+  ],
+  "level": 2
+ },
+ {
+  "id": "tenang",
+  "pos": "adjective",
+  "en": [
+   "calm"
+  ],
+  "level": 2
+ },
+ {
+  "id": "sibuk",
+  "pos": "adjective",
+  "en": [
+   "busy"
+  ],
+  "level": 2
+ },
+ {
+  "id": "terlambat",
+  "pos": "adjective",
+  "en": [
+   "late"
+  ],
+  "level": 2
+ },
+ {
+  "id": "tepat waktu",
+  "pos": "adjective",
+  "en": [
+   "on time",
+   "punctual"
+  ],
+  "level": 2
+ },
+ {
+  "id": "aman",
+  "pos": "adjective",
+  "en": [
+   "safe",
+   "secure"
+  ],
+  "level": 2
+ },
+ {
+  "id": "berbahaya",
+  "pos": "adjective",
+  "en": [
+   "dangerous"
+  ],
+  "level": 2
+ },
+ {
+  "id": "mendesak",
+  "pos": "adjective",
+  "en": [
+   "urgent"
+  ],
+  "level": 2
+ },
+ {
+  "id": "berharga",
+  "pos": "adjective",
+  "en": [
+   "valuable",
+   "precious"
+  ],
+  "level": 2
+ },
+ {
+  "id": "berguna",
+  "pos": "adjective",
+  "en": [
+   "useful",
+   "helpful"
+  ],
+  "level": 2
+ },
+ {
+  "id": "mirip",
+  "pos": "adjective",
+  "en": [
+   "similar"
+  ],
+  "level": 2
+ },
+ {
+  "id": "cocok",
+  "pos": "adjective",
+  "en": [
+   "suitable",
+   "fit"
+  ],
+  "level": 2
+ },
+ {
+  "id": "terbatas",
+  "pos": "adjective",
+  "en": [
+   "limited"
+  ],
+  "level": 2
+ },
+ {
+  "id": "tersedia",
+  "pos": "adjective",
+  "en": [
+   "available"
+  ],
+  "level": 2
+ },
+ {
+  "id": "menarik",
+  "pos": "adjective",
+  "en": [
+   "interesting",
+   "attractive"
+  ],
+  "level": 2
+ },
+ {
+  "id": "membosankan",
+  "pos": "adjective",
+  "en": [
+   "boring"
+  ],
+  "level": 2
+ },
+ {
+  "id": "mengejutkan",
+  "pos": "adjective",
+  "en": [
+   "surprising"
+  ],
+  "level": 2
+ },
+ {
+  "id": "tiba-tiba",
+  "pos": "adverb",
+  "en": [
+   "suddenly"
+  ],
+  "level": 2
+ },
+ {
+  "id": "segera",
+  "pos": "adverb",
+  "en": [
+   "immediately",
+   "soon"
+  ],
+  "level": 2
+ },
+ {
+  "id": "kadang-kadang",
+  "pos": "adverb",
+  "en": [
+   "sometimes"
+  ],
+  "level": 2
+ },
+ {
+  "id": "biasanya",
+  "pos": "adverb",
+  "en": [
+   "usually",
+   "normally"
+  ],
+  "level": 2
+ },
+ {
+  "id": "sebenarnya",
+  "pos": "adverb",
+  "en": [
+   "actually",
+   "in fact"
+  ],
+  "level": 2
+ },
+ {
+  "id": "pada umumnya",
+  "pos": "adverb",
+  "en": [
+   "generally",
+   "in general"
+  ],
+  "level": 2
+ },
+ {
+  "id": "misalnya",
+  "pos": "adverb",
+  "en": [
+   "for example",
+   "for instance"
+  ],
+  "level": 2
+ },
+ {
+  "id": "terutama",
+  "pos": "adverb",
+  "en": [
+   "especially",
+   "mainly"
+  ],
+  "level": 2
+ },
+ {
+  "id": "secara langsung",
+  "pos": "adverb",
+  "en": [
+   "directly"
+  ],
+  "level": 2
+ },
+ {
+  "id": "secara perlahan",
+  "pos": "adverb",
+  "en": [
+   "slowly",
+   "gradually"
+  ],
+  "level": 2
+ },
+ {
+  "id": "kira-kira",
+  "pos": "adverb",
+  "en": [
+   "approximately",
+   "roughly"
+  ],
+  "level": 2
+ },
+ {
+  "id": "walaupun begitu",
+  "pos": "adverb",
+  "en": [
+   "even so",
+   "however"
+  ],
+  "level": 2
+ },
+ {
+  "id": "oleh sebab itu",
+  "pos": "adverb",
+  "en": [
+   "therefore",
+   "so"
+  ],
+  "level": 2
+ },
+ {
+  "id": "di luar dugaan",
+  "pos": "adverb",
+  "en": [
+   "unexpectedly"
+  ],
+  "level": 2
+ },
+ {
+  "id": "dengan sengaja",
+  "pos": "adverb",
+  "en": [
+   "intentionally",
+   "on purpose"
+  ],
+  "level": 2
+ },
+ {
+  "id": "menganalisis",
+  "pos": "verb",
+  "en": [
+   "analyze"
+  ],
+  "level": 3
+ },
+ {
+  "id": "mengevaluasi",
+  "pos": "verb",
+  "en": [
+   "evaluate",
+   "assess"
+  ],
+  "level": 3
+ },
+ {
+  "id": "menafsirkan",
+  "pos": "verb",
+  "en": [
+   "interpret"
+  ],
+  "level": 3
+ },
+ {
+  "id": "membantah",
+  "pos": "verb",
+  "en": [
+   "refute",
+   "disprove"
+  ],
+  "level": 3
+ },
+ {
+  "id": "memvalidasi",
+  "pos": "verb",
+  "en": [
+   "validate",
+   "verify"
+  ],
+  "level": 3
+ },
+ {
+  "id": "mengimplikasikan",
+  "pos": "verb",
+  "en": [
+   "imply"
+  ],
+  "level": 3
+ },
+ {
+  "id": "mengasumsikan",
+  "pos": "verb",
+  "en": [
+   "assume",
+   "presume"
+  ],
+  "level": 3
+ },
+ {
+  "id": "mendemonstrasikan",
+  "pos": "verb",
+  "en": [
+   "demonstrate"
+  ],
+  "level": 3
+ },
+ {
+  "id": "menggarisbawahi",
+  "pos": "verb",
+  "en": [
+   "emphasize",
+   "underscore",
+   "highlight"
+  ],
+  "level": 3
+ },
+ {
+  "id": "memicu",
+  "pos": "verb",
+  "en": [
+   "trigger",
+   "spark"
+  ],
+  "level": 3
+ },
+ {
+  "id": "memperburuk",
+  "pos": "verb",
+  "en": [
+   "worsen",
+   "exacerbate",
+   "aggravate"
+  ],
+  "level": 3
+ },
+ {
+  "id": "meredakan",
+  "pos": "verb",
+  "en": [
+   "alleviate",
+   "mitigate",
+   "ease"
+  ],
+  "level": 3
+ },
+ {
+  "id": "menghambat",
+  "pos": "verb",
+  "en": [
+   "hinder",
+   "impede",
+   "inhibit"
+  ],
+  "level": 3
+ },
+ {
+  "id": "mendorong",
+  "pos": "verb",
+  "en": [
+   "encourage",
+   "promote",
+   "foster"
+  ],
+  "level": 3
+ },
+ {
+  "id": "memprioritaskan",
+  "pos": "verb",
+  "en": [
+   "prioritize"
+  ],
+  "level": 3
+ },
+ {
+  "id": "mengalokasikan",
+  "pos": "verb",
+  "en": [
+   "allocate"
+  ],
+  "level": 3
+ },
+ {
+  "id": "mengklasifikasikan",
+  "pos": "verb",
+  "en": [
+   "classify",
+   "categorize"
+  ],
+  "level": 3
+ },
+ {
+  "id": "mengidentifikasi",
+  "pos": "verb",
+  "en": [
+   "identify"
+  ],
+  "level": 3
+ },
+ {
+  "id": "mengobservasi",
+  "pos": "verb",
+  "en": [
+   "observe"
+  ],
+  "level": 3
+ },
+ {
+  "id": "memprediksi",
+  "pos": "verb",
+  "en": [
+   "predict",
+   "forecast"
+  ],
+  "level": 3
+ },
+ {
+  "id": "berkorelasi",
+  "pos": "verb",
+  "en": [
+   "correlate"
+  ],
+  "level": 3
+ },
+ {
+  "id": "bertentangan",
+  "pos": "verb",
+  "en": [
+   "contradict",
+   "conflict"
+  ],
+  "level": 3
+ },
+ {
+  "id": "mendominasi",
+  "pos": "verb",
+  "en": [
+   "dominate"
+  ],
+  "level": 3
+ },
+ {
+  "id": "memanipulasi",
+  "pos": "verb",
+  "en": [
+   "manipulate"
+  ],
+  "level": 3
+ },
+ {
+  "id": "mengadvokasi",
+  "pos": "verb",
+  "en": [
+   "advocate"
+  ],
+  "level": 3
+ },
+ {
+  "id": "mengintegrasikan",
+  "pos": "verb",
+  "en": [
+   "integrate"
+  ],
+  "level": 3
+ },
+ {
+  "id": "beradaptasi",
+  "pos": "verb",
+  "en": [
+   "adapt"
+  ],
+  "level": 3
+ },
+ {
+  "id": "berevolusi",
+  "pos": "verb",
+  "en": [
+   "evolve"
+  ],
+  "level": 3
+ },
+ {
+  "id": "memitigasi",
+  "pos": "verb",
+  "en": [
+   "mitigate"
+  ],
+  "level": 3
+ },
+ {
+  "id": "mereplikasi",
+  "pos": "verb",
+  "en": [
+   "replicate"
+  ],
+  "level": 3
+ },
+ {
+  "id": "memfasilitasi",
+  "pos": "verb",
+  "en": [
+   "facilitate"
+  ],
+  "level": 3
+ },
+ {
+  "id": "mempertahankan",
+  "pos": "verb",
+  "en": [
+   "sustain",
+   "maintain"
+  ],
+  "level": 3
+ },
+ {
+  "id": "menyelidiki",
+  "pos": "verb",
+  "en": [
+   "investigate",
+   "examine"
+  ],
+  "level": 3
+ },
+ {
+  "id": "mengusulkan",
+  "pos": "verb",
+  "en": [
+   "propose"
+  ],
+  "level": 3
+ },
+ {
+  "id": "menyatakan",
+  "pos": "verb",
+  "en": [
+   "assert",
+   "state",
+   "claim"
+  ],
+  "level": 3
+ },
+ {
+  "id": "mengungkapkan",
+  "pos": "verb",
+  "en": [
+   "reveal",
+   "disclose"
+  ],
+  "level": 3
+ },
+ {
+  "id": "mengabaikan",
+  "pos": "verb",
+  "en": [
+   "neglect",
+   "disregard",
+   "ignore"
+  ],
+  "level": 3
+ },
+ {
+  "id": "memperluas",
+  "pos": "verb",
+  "en": [
+   "expand",
+   "broaden"
+  ],
+  "level": 3
+ },
+ {
+  "id": "membatasi",
+  "pos": "verb",
+  "en": [
+   "restrict",
+   "limit",
+   "constrain"
+  ],
+  "level": 3
+ },
+ {
+  "id": "mengadopsi",
+  "pos": "verb",
+  "en": [
+   "adopt"
+  ],
+  "level": 3
+ },
+ {
+  "id": "memodifikasi",
+  "pos": "verb",
+  "en": [
+   "modify"
+  ],
+  "level": 3
+ },
+ {
+  "id": "merumuskan",
+  "pos": "verb",
+  "en": [
+   "formulate"
+  ],
+  "level": 3
+ },
+ {
+  "id": "mengukur",
+  "pos": "verb",
+  "en": [
+   "measure",
+   "quantify"
+  ],
+  "level": 3
+ },
+ {
+  "id": "memproyeksikan",
+  "pos": "verb",
+  "en": [
+   "project"
+  ],
+  "level": 3
+ },
+ {
+  "id": "mengurangi",
+  "pos": "verb",
+  "en": [
+   "diminish",
+   "reduce"
+  ],
+  "level": 3
+ },
+ {
+  "id": "mempercepat",
+  "pos": "verb",
+  "en": [
+   "accelerate"
+  ],
+  "level": 3
+ },
+ {
+  "id": "mempertanyakan",
+  "pos": "verb",
+  "en": [
+   "question",
+   "challenge"
+  ],
+  "level": 3
+ },
+ {
+  "id": "menekankan",
+  "pos": "verb",
+  "en": [
+   "emphasize",
+   "stress"
+  ],
+  "level": 3
+ },
+ {
+  "id": "mengaitkan",
+  "pos": "verb",
+  "en": [
+   "associate",
+   "link"
+  ],
+  "level": 3
+ },
+ {
+  "id": "mengelaborasi",
+  "pos": "verb",
+  "en": [
+   "elaborate"
+  ],
+  "level": 3
+ },
+ {
+  "id": "hipotesis",
+  "pos": "noun",
+  "en": [
+   "hypothesis"
+  ],
+  "level": 3
+ },
+ {
+  "id": "fenomena",
+  "pos": "noun",
+  "en": [
+   "phenomenon"
+  ],
+  "level": 3
+ },
+ {
+  "id": "paradigma",
+  "pos": "noun",
+  "en": [
+   "paradigm"
+  ],
+  "level": 3
+ },
+ {
+  "id": "perspektif",
+  "pos": "noun",
+  "en": [
+   "perspective",
+   "viewpoint"
+  ],
+  "level": 3
+ },
+ {
+  "id": "asumsi",
+  "pos": "noun",
+  "en": [
+   "assumption"
+  ],
+  "level": 3
+ },
+ {
+  "id": "implikasi",
+  "pos": "noun",
+  "en": [
+   "implication"
+  ],
+  "level": 3
+ },
+ {
+  "id": "konsekuensi",
+  "pos": "noun",
+  "en": [
+   "consequence"
+  ],
+  "level": 3
+ },
+ {
+  "id": "korelasi",
+  "pos": "noun",
+  "en": [
+   "correlation"
+  ],
+  "level": 3
+ },
+ {
+  "id": "kausalitas",
+  "pos": "noun",
+  "en": [
+   "causality",
+   "causation"
+  ],
+  "level": 3
+ },
+ {
+  "id": "anomali",
+  "pos": "noun",
+  "en": [
+   "anomaly"
+  ],
+  "level": 3
+ },
+ {
+  "id": "disparitas",
+  "pos": "noun",
+  "en": [
+   "disparity",
+   "gap"
+  ],
+  "level": 3
+ },
+ {
+  "id": "prevalensi",
+  "pos": "noun",
+  "en": [
+   "prevalence"
+  ],
+  "level": 3
+ },
+ {
+  "id": "signifikansi",
+  "pos": "noun",
+  "en": [
+   "significance"
+  ],
+  "level": 3
+ },
+ {
+  "id": "validitas",
+  "pos": "noun",
+  "en": [
+   "validity"
+  ],
+  "level": 3
+ },
+ {
+  "id": "reliabilitas",
+  "pos": "noun",
+  "en": [
+   "reliability"
+  ],
+  "level": 3
+ },
+ {
+  "id": "objektivitas",
+  "pos": "noun",
+  "en": [
+   "objectivity"
+  ],
+  "level": 3
+ },
+ {
+  "id": "konsensus",
+  "pos": "noun",
+  "en": [
+   "consensus"
+  ],
+  "level": 3
+ },
+ {
+  "id": "kontroversi",
+  "pos": "noun",
+  "en": [
+   "controversy"
+  ],
+  "level": 3
+ },
+ {
+  "id": "dilema",
+  "pos": "noun",
+  "en": [
+   "dilemma"
+  ],
+  "level": 3
+ },
+ {
+  "id": "paradoks",
+  "pos": "noun",
+  "en": [
+   "paradox"
+  ],
+  "level": 3
+ },
+ {
+  "id": "sintesis",
+  "pos": "noun",
+  "en": [
+   "synthesis"
+  ],
+  "level": 3
+ },
+ {
+  "id": "metodologi",
+  "pos": "noun",
+  "en": [
+   "methodology"
+  ],
+  "level": 3
+ },
+ {
+  "id": "variabel",
+  "pos": "noun",
+  "en": [
+   "variable"
+  ],
+  "level": 3
+ },
+ {
+  "id": "kerangka kerja",
+  "pos": "noun",
+  "en": [
+   "framework"
+  ],
+  "level": 3
+ },
+ {
+  "id": "keterbatasan",
+  "pos": "noun",
+  "en": [
+   "limitation"
+  ],
+  "level": 3
+ },
+ {
+  "id": "kendala",
+  "pos": "noun",
+  "en": [
+   "constraint",
+   "obstacle"
+  ],
+  "level": 3
+ },
+ {
+  "id": "kapasitas",
+  "pos": "noun",
+  "en": [
+   "capacity"
+  ],
+  "level": 3
+ },
+ {
+  "id": "efisiensi",
+  "pos": "noun",
+  "en": [
+   "efficiency"
+  ],
+  "level": 3
+ },
+ {
+  "id": "produktivitas",
+  "pos": "noun",
+  "en": [
+   "productivity"
+  ],
+  "level": 3
+ },
+ {
+  "id": "keberlanjutan",
+  "pos": "noun",
+  "en": [
+   "sustainability"
+  ],
+  "level": 3
+ },
+ {
+  "id": "ekosistem",
+  "pos": "noun",
+  "en": [
+   "ecosystem"
+  ],
+  "level": 3
+ },
+ {
+  "id": "keanekaragaman hayati",
+  "pos": "noun",
+  "en": [
+   "biodiversity"
+  ],
+  "level": 3
+ },
+ {
+  "id": "emisi",
+  "pos": "noun",
+  "en": [
+   "emission"
+  ],
+  "level": 3
+ },
+ {
+  "id": "kelangkaan",
+  "pos": "noun",
+  "en": [
+   "scarcity"
+  ],
+  "level": 3
+ },
+ {
+  "id": "ketimpangan",
+  "pos": "noun",
+  "en": [
+   "inequality"
+  ],
+  "level": 3
+ },
+ {
+  "id": "kemiskinan",
+  "pos": "noun",
+  "en": [
+   "poverty"
+  ],
+  "level": 3
+ },
+ {
+  "id": "kesejahteraan",
+  "pos": "noun",
+  "en": [
+   "welfare",
+   "well-being"
+  ],
+  "level": 3
+ },
+ {
+  "id": "urbanisasi",
+  "pos": "noun",
+  "en": [
+   "urbanization"
+  ],
+  "level": 3
+ },
+ {
+  "id": "kognisi",
+  "pos": "noun",
+  "en": [
+   "cognition"
+  ],
+  "level": 3
+ },
+ {
+  "id": "persepsi",
+  "pos": "noun",
+  "en": [
+   "perception"
+  ],
+  "level": 3
+ },
+ {
+  "id": "resiliensi",
+  "pos": "noun",
+  "en": [
+   "resilience"
+  ],
+  "level": 3
+ },
+ {
+  "id": "empati",
+  "pos": "noun",
+  "en": [
+   "empathy"
+  ],
+  "level": 3
+ },
+ {
+  "id": "otonomi",
+  "pos": "noun",
+  "en": [
+   "autonomy"
+  ],
+  "level": 3
+ },
+ {
+  "id": "regulasi",
+  "pos": "noun",
+  "en": [
+   "regulation"
+  ],
+  "level": 3
+ },
+ {
+  "id": "kebijakan",
+  "pos": "noun",
+  "en": [
+   "policy"
+  ],
+  "level": 3
+ },
+ {
+  "id": "intervensi",
+  "pos": "noun",
+  "en": [
+   "intervention"
+  ],
+  "level": 3
+ },
+ {
+  "id": "insentif",
+  "pos": "noun",
+  "en": [
+   "incentive"
+  ],
+  "level": 3
+ },
+ {
+  "id": "inflasi",
+  "pos": "noun",
+  "en": [
+   "inflation"
+  ],
+  "level": 3
+ },
+ {
+  "id": "infrastruktur",
+  "pos": "noun",
+  "en": [
+   "infrastructure"
+  ],
+  "level": 3
+ },
+ {
+  "id": "inovasi",
+  "pos": "noun",
+  "en": [
+   "innovation"
+  ],
+  "level": 3
+ },
+ {
+  "id": "transformasi",
+  "pos": "noun",
+  "en": [
+   "transformation"
+  ],
+  "level": 3
+ },
+ {
+  "id": "mekanisme",
+  "pos": "noun",
+  "en": [
+   "mechanism"
+  ],
+  "level": 3
+ },
+ {
+  "id": "kriteria",
+  "pos": "noun",
+  "en": [
+   "criteria",
+   "criterion"
+  ],
+  "level": 3
+ },
+ {
+  "id": "argumen",
+  "pos": "noun",
+  "en": [
+   "argument"
+  ],
+  "level": 3
+ },
+ {
+  "id": "justifikasi",
+  "pos": "noun",
+  "en": [
+   "justification"
+  ],
+  "level": 3
+ },
+ {
+  "id": "signifikan",
+  "pos": "adjective",
+  "en": [
+   "significant"
+  ],
+  "level": 3
+ },
+ {
+  "id": "substansial",
+  "pos": "adjective",
+  "en": [
+   "substantial"
+  ],
+  "level": 3
+ },
+ {
+  "id": "komprehensif",
+  "pos": "adjective",
+  "en": [
+   "comprehensive"
+  ],
+  "level": 3
+ },
+ {
+  "id": "kritis",
+  "pos": "adjective",
+  "en": [
+   "critical"
+  ],
+  "level": 3
+ },
+ {
+  "id": "objektif",
+  "pos": "adjective",
+  "en": [
+   "objective"
+  ],
+  "level": 3
+ },
+ {
+  "id": "subjektif",
+  "pos": "adjective",
+  "en": [
+   "subjective"
+  ],
+  "level": 3
+ },
+ {
+  "id": "empiris",
+  "pos": "adjective",
+  "en": [
+   "empirical"
+  ],
+  "level": 3
+ },
+ {
+  "id": "teoretis",
+  "pos": "adjective",
+  "en": [
+   "theoretical"
+  ],
+  "level": 3
+ },
+ {
+  "id": "konseptual",
+  "pos": "adjective",
+  "en": [
+   "conceptual"
+  ],
+  "level": 3
+ },
+ {
+  "id": "implisit",
+  "pos": "adjective",
+  "en": [
+   "implicit"
+  ],
+  "level": 3
+ },
+ {
+  "id": "eksplisit",
+  "pos": "adjective",
+  "en": [
+   "explicit"
+  ],
+  "level": 3
+ },
+ {
+  "id": "ambivalen",
+  "pos": "adjective",
+  "en": [
+   "ambivalent"
+  ],
+  "level": 3
+ },
+ {
+  "id": "skeptis",
+  "pos": "adjective",
+  "en": [
+   "skeptical"
+  ],
+  "level": 3
+ },
+ {
+  "id": "optimistis",
+  "pos": "adjective",
+  "en": [
+   "optimistic"
+  ],
+  "level": 3
+ },
+ {
+  "id": "pesimistis",
+  "pos": "adjective",
+  "en": [
+   "pessimistic"
+  ],
+  "level": 3
+ },
+ {
+  "id": "pragmatis",
+  "pos": "adjective",
+  "en": [
+   "pragmatic"
+  ],
+  "level": 3
+ },
+ {
+  "id": "rasional",
+  "pos": "adjective",
+  "en": [
+   "rational"
+  ],
+  "level": 3
+ },
+ {
+  "id": "koheren",
+  "pos": "adjective",
+  "en": [
+   "coherent"
+  ],
+  "level": 3
+ },
+ {
+  "id": "konsisten",
+  "pos": "adjective",
+  "en": [
+   "consistent"
+  ],
+  "level": 3
+ },
+ {
+  "id": "kontradiktif",
+  "pos": "adjective",
+  "en": [
+   "contradictory"
+  ],
+  "level": 3
+ },
+ {
+  "id": "relevan",
+  "pos": "adjective",
+  "en": [
+   "relevant"
+  ],
+  "level": 3
+ },
+ {
+  "id": "esensial",
+  "pos": "adjective",
+  "en": [
+   "essential"
+  ],
+  "level": 3
+ },
+ {
+  "id": "krusial",
+  "pos": "adjective",
+  "en": [
+   "crucial"
+  ],
+  "level": 3
+ },
+ {
+  "id": "rentan",
+  "pos": "adjective",
+  "en": [
+   "vulnerable",
+   "susceptible"
+  ],
+  "level": 3
+ },
+ {
+  "id": "tangguh",
+  "pos": "adjective",
+  "en": [
+   "resilient"
+  ],
+  "level": 3
+ },
+ {
+  "id": "berkelanjutan",
+  "pos": "adjective",
+  "en": [
+   "sustainable"
+  ],
+  "level": 3
+ },
+ {
+  "id": "kontemporer",
+  "pos": "adjective",
+  "en": [
+   "contemporary"
+  ],
+  "level": 3
+ },
+ {
+  "id": "kronis",
+  "pos": "adjective",
+  "en": [
+   "chronic"
+  ],
+  "level": 3
+ },
+ {
+  "id": "kompleks",
+  "pos": "adjective",
+  "en": [
+   "complex"
+  ],
+  "level": 3
+ },
+ {
+  "id": "mendalam",
+  "pos": "adjective",
+  "en": [
+   "profound",
+   "in-depth"
+  ],
+  "level": 3
+ },
+ {
+  "id": "dangkal",
+  "pos": "adjective",
+  "en": [
+   "superficial",
+   "shallow"
+  ],
+  "level": 3
+ },
+ {
+  "id": "memadai",
+  "pos": "adjective",
+  "en": [
+   "adequate",
+   "sufficient"
+  ],
+  "level": 3
+ },
+ {
+  "id": "langka",
+  "pos": "adjective",
+  "en": [
+   "scarce",
+   "rare"
+  ],
+  "level": 3
+ },
+ {
+  "id": "melimpah",
+  "pos": "adjective",
+  "en": [
+   "abundant"
+  ],
+  "level": 3
+ },
+ {
+  "id": "ketat",
+  "pos": "adjective",
+  "en": [
+   "strict",
+   "stringent",
+   "rigorous"
+  ],
+  "level": 3
+ },
+ {
+  "id": "netral",
+  "pos": "adjective",
+  "en": [
+   "neutral",
+   "impartial"
+  ],
+  "level": 3
+ },
+ {
+  "id": "memihak",
+  "pos": "adjective",
+  "en": [
+   "biased",
+   "partial"
+  ],
+  "level": 3
+ },
+ {
+  "id": "fluktuatif",
+  "pos": "adjective",
+  "en": [
+   "fluctuating",
+   "volatile"
+  ],
+  "level": 3
+ },
+ {
+  "id": "stagnan",
+  "pos": "adjective",
+  "en": [
+   "stagnant"
+  ],
+  "level": 3
+ },
+ {
+  "id": "secara bertahap",
+  "pos": "adverb",
+  "en": [
+   "gradually"
+  ],
+  "level": 3
+ },
+ {
+  "id": "secara signifikan",
+  "pos": "adverb",
+  "en": [
+   "significantly"
+  ],
+  "level": 3
+ },
+ {
+  "id": "sebaliknya",
+  "pos": "adverb",
+  "en": [
+   "conversely",
+   "on the contrary"
+  ],
+  "level": 3
+ },
+ {
+  "id": "meskipun demikian",
+  "pos": "adverb",
+  "en": [
+   "nevertheless",
+   "nonetheless"
+  ],
+  "level": 3
+ },
+ {
+  "id": "selain itu",
+  "pos": "adverb",
+  "en": [
+   "moreover",
+   "furthermore"
+  ],
+  "level": 3
+ },
+ {
+  "id": "secara bersamaan",
+  "pos": "adverb",
+  "en": [
+   "simultaneously"
+  ],
+  "level": 3
  }
 ]
