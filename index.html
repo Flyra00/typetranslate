@@ -4,50 +4,140 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>TypeTranslate — Ketik Terjemahannya</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <header>
   <div class="logo"><span>⌨</span> <b>typetranslate</b></div>
-  <div class="modes" id="hint-modes">
-    <button data-hint="ada">ada Inggrisnya</button>
-    <button data-hint="gada" class="active">gada</button>
-  </div>
-  <div class="modes" id="modes">
-    <button data-count="10">10 kata</button>
-    <button data-count="25" class="active">25 kata</button>
-    <button data-count="50">50 kata</button>
+  <div class="header-right">
+    <div class="controls">
+      <div class="modes" id="direction-modes" aria-label="Arah terjemahan">
+        <button type="button" data-dir="id-en" class="active">Indonesia ke Inggris</button>
+        <button type="button" data-dir="en-id">Inggris ke Indonesia</button>
+      </div>
+      <div class="divider" aria-hidden="true"></div>
+      <div class="modes" id="hint-modes" aria-label="Mode terjemahan">
+        <button type="button" data-hint="dengan">Dengan Terjemahan</button>
+        <button type="button" data-hint="tanpa" class="active">Tanpa Terjemahan</button>
+      </div>
+      <div class="divider" aria-hidden="true"></div>
+      <div class="modes" id="level-modes" aria-label="Tingkat kosakata">
+        <button type="button" data-level="1" class="active">Dasar</button>
+        <button type="button" data-level="2">Menengah</button>
+        <button type="button" data-level="3">Akademik</button>
+      </div>
+      <div class="divider" aria-hidden="true"></div>
+      <div class="modes" id="modes" aria-label="Jumlah kata">
+        <button type="button" data-count="10">10 kata</button>
+        <button type="button" data-count="25" class="active">25 kata</button>
+        <button type="button" data-count="50">50 kata</button>
+      </div>
+    </div>
+    <button type="button" id="btn-book" class="book-trigger" aria-label="Buka Buku Koleksi" title="Buku Koleksi" aria-expanded="false" aria-controls="collection-panel">
+      <svg class="book-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H11v17H4.5A2.5 2.5 0 0 0 2 22V5.5z"/>
+        <path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H13v17h6.5A2.5 2.5 0 0 1 22 22V5.5z"/>
+      </svg>
+      <span class="book-trigger-count" id="book-trigger-count">0</span>
+    </button>
   </div>
 </header>
 
 <main>
   <div id="game">
-    <div id="stats">
-      <div>wpm<b id="stat-wpm">–</b></div>
-      <div>akurasi<b id="stat-acc">–</b></div>
-      <div>kata<b id="stat-count">0/25</b></div>
+    <div class="topbar">
+      <div id="stats">
+        <div>Waktu<b id="stat-time">0:00</b></div>
+      </div>
+      <div id="prompt-label">Ketik terjemahan bahasa Inggrisnya, lalu tekan spasi.</div>
     </div>
-    <div id="prompt-label">ketik bahasa Inggrisnya, spasi untuk kata berikutnya:</div>
-    <div id="stream"></div>
+
+    <div id="stream">
+      <div id="words-wrapper">
+        <div id="caret" aria-hidden="true"></div>
+        <div id="words" aria-live="off"></div>
+      </div>
+    </div>
+
     <div class="hint">
-      <kbd>spasi</kbd> kata berikutnya &nbsp;·&nbsp;
-      <kbd>tab</kbd> mulai ulang &nbsp;·&nbsp; sinonim diterima
+      <kbd>Spasi</kbd> Kata berikutnya &nbsp;·&nbsp;
+      <kbd>Tab</kbd> Ulangi tes &nbsp;·&nbsp;
+      <kbd>Tab</kbd> + <kbd>Enter</kbd> Tes kata baru<span id="hint-synonym"> &nbsp;·&nbsp; Sinonim diterima</span>
     </div>
   </div>
 
   <div id="result">
-    <h2>selesai</h2>
+    <h2>Selesai</h2>
     <div class="big">
-      <div>wpm<b id="res-wpm">0</b></div>
-      <div>akurasi<b id="res-acc">0%</b></div>
-      <div>benar<b id="res-correct">0/0</b></div>
+      <div>Waktu<b id="res-time">0:00</b></div>
+      <div>WPM<b id="res-wpm">0</b></div>
+      <div>Akurasi<b id="res-acc">0%</b></div>
+      <div>Benar<b id="res-correct">0/0</b></div>
     </div>
     <div id="missed"></div>
-    <button class="again" id="btn-again">↻ main lagi (enter)</button>
+    <div class="result-actions">
+      <button type="button" class="again" id="btn-repeat">↻ Ulangi Tes</button>
+      <button type="button" class="again" id="btn-next">Lanjut →</button>
+    </div>
+    <div class="hint">
+      <kbd>Enter</kbd> Lanjut &nbsp;·&nbsp;
+      <kbd>Tab</kbd> Ulangi tes &nbsp;·&nbsp;
+      <kbd>Tab</kbd> + <kbd>Enter</kbd> Tes kata baru
+    </div>
   </div>
 </main>
 
-<input id="hidden-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+<div id="collection-backdrop" class="collection-backdrop" hidden></div>
+<aside id="collection-panel" class="collection-panel" role="dialog" aria-modal="true" aria-labelledby="collection-title" hidden>
+  <div class="collection-header">
+    <div class="collection-title-group">
+      <h2 id="collection-title">Buku Koleksi</h2>
+      <p class="collection-subtitle">Kosakata yang pernah diselesaikan dalam tes.</p>
+    </div>
+    <button type="button" id="btn-close-book" class="collection-close" aria-label="Tutup Buku Koleksi">Tutup</button>
+  </div>
+
+  <div class="collection-summary" aria-label="Ringkasan koleksi">
+    <div class="summary-item">
+      <span class="summary-label">Jumlah Koleksi</span>
+      <b class="summary-value" id="collection-total">0</b>
+    </div>
+    <div class="summary-divider" aria-hidden="true"></div>
+    <div class="summary-item">
+      <span class="summary-label">Sudah Hafal</span>
+      <b class="summary-value is-memorized" id="collection-memorized">0</b>
+    </div>
+  </div>
+
+  <div class="collection-toolbar">
+    <div class="collection-filters" id="collection-level-filter" role="group" aria-label="Saring berdasarkan tingkat">
+      <button type="button" data-filter="all" class="active">Semua</button>
+      <button type="button" data-filter="1">Dasar</button>
+      <button type="button" data-filter="2">Menengah</button>
+      <button type="button" data-filter="3">Akademik</button>
+    </div>
+    <p class="collection-note">Kata yang dicentang tidak akan muncul pada tes berikutnya di tingkat mana pun.</p>
+  </div>
+
+  <div class="collection-list-head" id="collection-list-head" hidden>
+    <span>Hafal</span>
+    <span>Kata Indonesia</span>
+    <span>Terjemahan Utama</span>
+    <span>Tingkat</span>
+  </div>
+
+  <div class="collection-body">
+    <div id="collection-empty" class="collection-empty">
+      Belum ada kosakata yang diselesaikan. Selesaikan kata pada sesi tes untuk mencatatnya ke dalam buku koleksi.
+    </div>
+    <ul id="collection-list" class="collection-list" aria-label="Daftar kosakata koleksi"></ul>
+  </div>
+</aside>
+
+<input id="hidden-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Area ketik">
 
 <script src="data/vocab.js"></script>
 <script src="js/app.js"></script>
