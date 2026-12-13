@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TypeTranslate — Ketik Terjemahannya</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <div class="logo"><span>⌨</span> <b>typetranslate</b></div>
+  <div class="modes" id="modes">
+    <button data-count="10">10 kata</button>
+    <button data-count="25" class="active">25 kata</button>
+    <button data-count="50">50 kata</button>
+  </div>
+</header>
+
+<main>
+  <div id="game">
+    <div id="stats">
+      <div>wpm<b id="stat-wpm">–</b></div>
+      <div>akurasi<b id="stat-acc">–</b></div>
+      <div>kata<b id="stat-count">0/25</b></div>
+    </div>
+    <div id="prompt-label">ketik bahasa Inggrisnya, spasi untuk kata berikutnya:</div>
+    <div id="stream"></div>
+    <div class="hint">
+      <kbd>spasi</kbd> kata berikutnya &nbsp;·&nbsp;
+      <kbd>tab</kbd> mulai ulang &nbsp;·&nbsp; sinonim diterima
+    </div>
+  </div>
+
+  <div id="result">
+    <h2>selesai</h2>
+    <div class="big">
+      <div>wpm<b id="res-wpm">0</b></div>
+      <div>akurasi<b id="res-acc">0%</b></div>
+      <div>benar<b id="res-correct">0/0</b></div>
+    </div>
+    <div id="missed"></div>
+    <button class="again" id="btn-again">↻ main lagi (enter)</button>
+  </div>
+</main>
+
+<input id="hidden-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+
+<script src="data/vocab.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
