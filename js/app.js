@@ -1,7 +1,7 @@
 let WORDS = [];
 let total = 25, queue = [], idx = 0, typed = "";
 let startedAt = null, correctWords = 0, correctChars = 0, totalChars = 0;
-let missed = [], finished = false;
+let missed = [], finished = false, hintMode = "gada";
 
 const el = id => document.getElementById(id);
 const streamEl = el("stream"), inputEl = el("hidden-input");
@@ -23,7 +23,7 @@ function start(){
 function renderStream(){
   streamEl.innerHTML = queue.map((w,i) =>
     `<span class="word" data-i="${i}"><span class="id">${w[0]}</span>` +
-    `<span class="typed"></span><span class="answer"></span></span>`
+    `<span class="typed"></span><span class="answer">${hintMode==="ada"?w[2][0]:""}</span></span>`
   ).join("");
   renderCurrent();
 }
@@ -128,3 +128,12 @@ document.addEventListener("click", () => inputEl.focus());
 const load = d => { WORDS = d.map(w => [w.id, w.pos, w.en]); start(); };
 if(window.VOCAB){ load(window.VOCAB); }
 else { fetch("data/vocab.json").then(r=>r.json()).then(load); }
+
+el("hint-modes").addEventListener("click", e => {
+  const btn = e.target.closest("button");
+  if(!btn) return;
+  document.querySelectorAll("#hint-modes button").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+  hintMode = btn.dataset.hint;
+  start();
+});
