@@ -115,11 +115,21 @@
   </div>
 
   <div class="collection-toolbar">
-    <div class="collection-filters" id="collection-level-filter" role="group" aria-label="Saring berdasarkan tingkat">
-      <button type="button" data-filter="all" class="active">Semua</button>
-      <button type="button" data-filter="1">Dasar</button>
-      <button type="button" data-filter="2">Menengah</button>
-      <button type="button" data-filter="3">Akademik</button>
+    <div class="collection-search-wrap">
+      <input type="search" id="collection-search" class="collection-search" placeholder="Cari kata Indonesia atau Inggris" aria-label="Cari kata Indonesia atau Inggris" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    </div>
+    <div class="collection-filter-row">
+      <div class="collection-filters" id="collection-level-filter" role="group" aria-label="Saring berdasarkan tingkat">
+        <button type="button" data-filter="all" class="active">Semua</button>
+        <button type="button" data-filter="1">Dasar</button>
+        <button type="button" data-filter="2">Menengah</button>
+        <button type="button" data-filter="3">Akademik</button>
+      </div>
+      <div class="collection-filters" id="collection-status-filter" role="group" aria-label="Saring berdasarkan status hafal">
+        <button type="button" data-status="all" class="active">Semua</button>
+        <button type="button" data-status="unmemorized">Belum Hafal</button>
+        <button type="button" data-status="memorized">Sudah Hafal</button>
+      </div>
     </div>
     <p class="collection-note">Kata yang dicentang tidak akan muncul pada tes berikutnya di tingkat mana pun.</p>
   </div>
