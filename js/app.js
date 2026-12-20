@@ -36,6 +36,8 @@
   const collectionTotalEl = el("collection-total");
   const collectionMemorizedEl = el("collection-memorized");
   const collectionFilterEl = el("collection-level-filter");
+  const collectionStatusFilterEl = el("collection-status-filter");
+  const collectionSearchEl = el("collection-search");
   const collectionListHeadEl = el("collection-list-head");
   const collectionEmptyEl = el("collection-empty");
   const collectionListEl = el("collection-list");
@@ -53,6 +55,8 @@
   let memorizedSet = new Set();
   let collectionDirty = false;
   let collectionFilter = "all";
+  let collectionStatusFilter = "all";
+  let collectionSearchQuery = "";
   let bookOpen = false;
   let queue = [];
   let tokens = [];
@@ -1134,7 +1138,7 @@
     if (e.isComposing) return;
 
     if (bookOpen) {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && e.target !== collectionSearchEl) {
         e.preventDefault();
         closeBook();
       }
@@ -1313,6 +1317,21 @@
     renderCollectionBook();
   });
 
+  collectionStatusFilterEl.addEventListener("click", e => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    collectionStatusFilter = btn.dataset.status || "all";
+    collectionStatusFilterEl.querySelectorAll("button").forEach(b => {
+      b.classList.toggle("active", b === btn);
+    });
+    renderCollectionBook();
+  });
+
+  collectionSearchEl.addEventListener("input", () => {
+    collectionSearchQuery = collectionSearchEl.value;
+    renderCollectionBook();
+  });
+
   collectionListEl.addEventListener("change", e => {
     const checkbox = e.target.closest(".collection-checkbox");
     if (!checkbox) return;
@@ -1472,26 +1491,86 @@
     return li;
   }
 
+  function filterAndSortCollection(ids, wordMap, memorized, levelFilter, statusFilter, searchQuery) {
+    const q = String(searchQuery || "").trim().toLowerCase();
+    const unmemorized = [];
+    const memorizedList = [];
+
+    for (let i = ids.length - 1; i >= 0; i--) {
+      const word = wordMap.get(ids[i]);
+      if (!word) continue;
+      if (levelFilter !== "all" && String(word.level) !== levelFilter) continue;
+
+      const isMemorized = memorized.has(word.id);
+      if (statusFilter === "unmemorized" && isMemorized) continue;
+      if (statusFilter === "memorized" && !isMemorized) continue;
+
+      if (q) {
+        const matchId = word.id.toLowerCase().includes(q);
+        const matchEn = Array.isArray(word.en) && word.en.some(entry => entry.toLowerCase().includes(q));
+        if (!matchId && !matchEn) continue;
+      }
+
+      if (isMemorized) {
+        memorizedList.push(word);
+      } else {
+        unmemorized.push(word);
+      }
+    }
+
+    return [...unmemorized, ...memorizedList];
+  }
+
+  function getCollectionEmptyMessage(totalCount, levelFilter, statusFilter, searchQuery) {
+    if (totalCount === 0) {
+      return "Belum ada kosakata yang diselesaikan. Selesaikan kata pada sesi tes untuk mencatatnya ke dalam buku koleksi.";
+    }
+
+    const trimmed = String(searchQuery || "").trim();
+    const hasLevelFilter = levelFilter !== "all";
+    const hasStatusFilter = statusFilter !== "all";
+
+    if (trimmed) {
+      if (hasLevelFilter || hasStatusFilter) {
+        return `Tidak ada kosakata yang cocok dengan pencarian "${trimmed}" dan saringan yang dipilih.`;
+      }
+      return `Tidak ada kosakata yang cocok dengan pencarian "${trimmed}".`;
+    }
+
+    if (statusFilter === "unmemorized") {
+      return hasLevelFilter
+        ? "Semua kosakata pada tingkat ini sudah ditandai hafal."
+        : "Semua kosakata dalam buku koleksi sudah ditandai hafal.";
+    }
+
+    if (statusFilter === "memorized") {
+      return hasLevelFilter
+        ? "Belum ada kosakata yang ditandai hafal pada tingkat ini."
+        : "Belum ada kosakata yang ditandai hafal dalam buku koleksi.";
+    }
+
+    return "Belum ada kosakata pada tingkat ini di dalam buku koleksi.";
+  }
+
   function renderCollectionBook() {
     updateCollectionSummary();
-    const visibleWords = [];
-    for (let i = collectionIds.length - 1; i >= 0; i--) {
-      const word = vocabById.get(collectionIds[i]);
-      if (!word) continue;
-      if (collectionFilter !== "all" && String(word.level) !== collectionFilter) continue;
-      visibleWords.push(word);
-    }
+    const visibleWords = filterAndSortCollection(
+      collectionIds,
+      vocabById,
+      memorizedSet,
+      collectionFilter,
+      collectionStatusFilter,
+      collectionSearchQuery
+    );
 
     collectionListEl.textContent = "";
-    if (collectionIds.length === 0) {
-      collectionEmptyEl.textContent = "Belum ada kosakata yang diselesaikan. Selesaikan kata pada sesi tes untuk mencatatnya ke dalam buku koleksi.";
-      collectionEmptyEl.hidden = false;
-      collectionListHeadEl.hidden = true;
-      return;
-    }
-
     if (visibleWords.length === 0) {
-      collectionEmptyEl.textContent = "Belum ada kosakata pada tingkat ini di dalam buku koleksi.";
+      collectionEmptyEl.textContent = getCollectionEmptyMessage(
+        collectionIds.length,
+        collectionFilter,
+        collectionStatusFilter,
+        collectionSearchQuery
+      );
       collectionEmptyEl.hidden = false;
       collectionListHeadEl.hidden = true;
       return;
@@ -1632,6 +1711,8 @@
       bestMatchingTarget,
       shouldInsertSpace,
       evaluateChars,
+      filterAndSortCollection,
+      getCollectionEmptyMessage,
       fmtTime,
       flushRender,
       getState: () => ({
@@ -1661,6 +1742,9 @@
         tokens: tokens.map(t => ({ kind: t.kind, show: t.show, target: t.target, answers: [...t.answers] })),
         collectionIds: [...collectionIds],
         memorizedIds: [...memorizedSet],
+        collectionFilter,
+        collectionStatusFilter,
+        collectionSearchQuery,
         bookOpen
       })
     };
