@@ -55,6 +55,29 @@
               </button>
             </div>
           </div>
+          <div class="practice-mode-group" role="group" aria-labelledby="word-source-group-title">
+            <div id="word-source-group-title" class="practice-mode-popover-title">Sumber Kata</div>
+            <div class="practice-mode-list">
+              <button type="button" class="practice-mode-option active" data-source="bank" aria-pressed="true">
+                <span class="practice-mode-option-head">
+                  <span class="practice-mode-option-title">Semua Bank</span>
+                  <svg class="practice-mode-option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 6 9 17l-5-5"/>
+                  </svg>
+                </span>
+                <span class="practice-mode-option-desc">Kata dari bank sesuai tingkat yang dipilih.</span>
+              </button>
+              <button type="button" class="practice-mode-option" data-source="unmemorized" aria-pressed="false">
+                <span class="practice-mode-option-head">
+                  <span class="practice-mode-option-title">Belum Hafal</span>
+                  <svg class="practice-mode-option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 6 9 17l-5-5"/>
+                  </svg>
+                </span>
+                <span class="practice-mode-option-desc">Hanya kata di Buku Koleksi yang belum dicentang hafal, dari semua tingkat.</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
       <div class="divider" aria-hidden="true"></div>
@@ -88,7 +111,10 @@
       <div id="stats">
         <div>Waktu<b id="stat-time">0:00</b></div>
       </div>
-      <div id="prompt-label">Ketik terjemahan bahasa Inggrisnya, lalu tekan spasi.</div>
+      <div class="prompt-wrap">
+        <div id="prompt-label">Ketik terjemahan bahasa Inggrisnya, lalu tekan spasi.</div>
+        <div id="pool-notice" class="pool-notice" role="status" aria-live="polite" hidden></div>
+      </div>
     </div>
 
     <div id="stream">
@@ -118,6 +144,7 @@
     <div id="missed"></div>
     <div class="result-actions">
       <button type="button" class="again" id="btn-repeat">↻ Ulangi Tes</button>
+      <button type="button" class="again" id="btn-retry-missed" hidden>Ulangi yang Salah (0)</button>
       <button type="button" class="again" id="btn-next">Lanjut →</button>
     </div>
     <div class="hint">
@@ -145,6 +172,10 @@
     </div>
     <div class="summary-progress-track" id="collection-progress" role="progressbar" aria-label="Progres kosakata sudah hafal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
       <div class="summary-progress-fill" id="collection-progress-fill"></div>
+    </div>
+    <div class="summary-action-row">
+      <button type="button" id="btn-practice-unmemorized" class="collection-practice-btn" disabled>Latih Belum Hafal (0)</button>
+      <span id="collection-unmemorized-note" class="summary-action-note">Belum ada kata di koleksi.</span>
     </div>
   </div>
 
