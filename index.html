@@ -24,14 +24,36 @@
   </div>
   <div class="header-right">
     <div class="controls">
+      <div class="practice-mode-wrap" id="practice-mode-wrap">
+        <button type="button" id="btn-practice-mode" class="practice-mode-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="practice-mode-popover" aria-label="Mode latihan: Kosakata">
+          <span id="practice-mode-label">Kosakata</span>
+          <svg class="practice-mode-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+        </button>
+        <div id="practice-mode-popover" class="practice-mode-popover" role="dialog" aria-labelledby="practice-mode-popover-title" hidden>
+          <div id="practice-mode-popover-title" class="practice-mode-popover-title">Mode Latihan</div>
+          <div class="practice-mode-list">
+            <button type="button" class="practice-mode-option active" data-practice-mode="vocab" aria-pressed="true">
+              <span class="practice-mode-option-head">
+                <span class="practice-mode-option-title">Kosakata</span>
+                <svg class="practice-mode-option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20 6 9 17l-5-5"/>
+                </svg>
+              </span>
+              <span class="practice-mode-option-desc">Terjemahkan kata tunggal beserta sinonim.</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="divider" aria-hidden="true"></div>
       <div class="modes" id="direction-modes" aria-label="Arah terjemahan">
         <button type="button" data-dir="id-en" class="active">Ke Inggris</button>
         <button type="button" data-dir="en-id">Ke Indonesia</button>
       </div>
       <div class="divider" aria-hidden="true"></div>
       <div class="modes" id="hint-modes" aria-label="Mode terjemahan">
-        <button type="button" data-hint="dengan">Dengan Terjemahan</button>
-        <button type="button" data-hint="tanpa" class="active">Tanpa Terjemahan</button>
+        <button type="button" id="btn-hint-toggle" aria-pressed="false" aria-label="Tampilkan terjemahan">Terjemahan</button>
       </div>
       <div class="divider" aria-hidden="true"></div>
       <div class="modes" id="level-modes" aria-label="Tingkat kosakata">
@@ -44,7 +66,10 @@
         <button type="button" data-count="10">10</button>
         <button type="button" data-count="25" class="active">25</button>
         <button type="button" data-count="50">50</button>
-        <span class="mode-unit" aria-hidden="true">kata</span>
+        <span class="mode-count-custom">
+          <input type="number" id="word-count-input" class="mode-count-input" min="5" max="200" step="1" value="25" inputmode="numeric" aria-label="Jumlah kata khusus" title="Masukkan jumlah kata (5–200), lalu tekan Enter">
+          <span class="mode-unit" aria-hidden="true">kata</span>
+        </span>
       </div>
     </div>
   </div>
