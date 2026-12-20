@@ -2,8 +2,9 @@
   "use strict";
 
   const MAX_EXTRA = 12;
-  const CARET_DURATION_MS = 85;
-  const SCROLL_DURATION_MS = 85;
+  const FONT_GATE_TIMEOUT_MS = 200;
+  const FONT_WIDTH_DELTA_THRESHOLD = 0.05;
+  const RESIZE_DEBOUNCE_MS = 100;
   const STORAGE_COLLECTION_KEY = "typetranslate.collection";
   const STORAGE_MEMORIZED_KEY = "typetranslate.memorized";
   const LEVEL_LABELS = { 1: "Dasar", 2: "Menengah", 3: "Akademik" };
@@ -13,6 +14,7 @@
 
   const el = id => document.getElementById(id);
   const wrapperEl = el("words-wrapper");
+  const wordsStageEl = el("words-stage");
   const wordsEl = el("words");
   const caretEl = el("caret");
   const inputEl = el("hidden-input");
@@ -49,6 +51,7 @@
   let collectionIds = [];
   let collectionSet = new Set();
   let memorizedSet = new Set();
+  let collectionDirty = false;
   let collectionFilter = "all";
   let bookOpen = false;
   let queue = [];
@@ -65,6 +68,8 @@
   let startedAt = null;
   let timerId = null;
   let blinkTimerId = null;
+  let resizeTimerId = null;
+  let initialStartDone = false;
   let isBlinking = false;
   let correctWords = 0;
   let correctChars = 0;
@@ -74,26 +79,22 @@
   let tabPressed = false;
   let activeLine = -1;
   let currentScrollY = -1;
-  let caretTargetX = NaN;
-  let caretTargetY = NaN;
-  let caretAnimX = 0;
-  let caretAnimY = 0;
-  let scrollAnimY = 0;
   let lastWrittenCaretX = NaN;
   let lastWrittenCaretY = NaN;
   let lastWrittenScrollY = NaN;
   let lastCaretX = 0;
   let lastCaretY = 0;
-  let caretWidth = 2.4;
+  let caretWidth = 2;
   let caretHeight = 28.8;
   let cachedChWidth = 14.4;
   let cachedLetterTop = 18;
   let cachedLetterHeight = 30;
   let caretVisible = false;
 
-  let posTween = null;
-  let scrollTween = null;
-  let animRafId = null;
+  let caretJumpRaf1 = null;
+  let caretJumpRaf2 = null;
+  let stageRestoreRaf1 = null;
+  let stageRestoreRaf2 = null;
 
   let lastTimeText = "";
 
@@ -151,6 +152,16 @@
       }
     });
     return list;
+  }
+
+  function getReservedChars(token) {
+    let maxLen = token.show.length;
+    for (let i = 0; i < token.answers.length; i++) {
+      if (token.answers[i].length > maxLen) {
+        maxLen = token.answers[i].length;
+      }
+    }
+    return maxLen;
   }
 
   function bestMatchingTarget(token, typedStr) {
@@ -262,9 +273,13 @@
     const meta = wordMeta[idx];
     const token = tokens[idx];
     if (!meta || !token) return;
-    const diffCount = meta.view === "tanpa-prompt"
-      ? 0
-      : (meta.letterSpans.length - token.show.length);
+    let diffCount = 0;
+    if (mode === "dengan") {
+      diffCount = meta.letterSpans.length - token.show.length;
+    } else if (meta.view === "tanpa-typed") {
+      const reservedChars = meta.reservedChars || token.show.length;
+      diffCount = Math.max(0, meta.letterSpans.length - reservedChars);
+    }
     const expectedWidth = meta.baseWidth + diffCount * cachedChWidth;
     const delta = expectedWidth - meta.currentWidth;
     if (Math.abs(delta) > 0.01) {
@@ -482,6 +497,25 @@
     syncWordWidthAndShift(idx);
   }
 
+  function measureCharWidth(parentEl, fallbackFontSize) {
+    const targetParent = parentEl || wordsEl;
+    const rawSize = wordsEl && typeof getComputedStyle === "function"
+      ? parseFloat(getComputedStyle(wordsEl).fontSize)
+      : NaN;
+    const fontSize = fallbackFontSize || (Number.isFinite(rawSize) && rawSize > 0 ? rawSize : 24);
+    if (!targetParent) return fontSize * 0.6;
+    const probe = document.createElement("span");
+    probe.className = "word-letters";
+    probe.style.position = "absolute";
+    probe.style.visibility = "hidden";
+    probe.style.pointerEvents = "none";
+    probe.textContent = "00000000000000000000";
+    targetParent.appendChild(probe);
+    const rectWidth = probe.getBoundingClientRect().width;
+    probe.remove();
+    return (rectWidth > 0 ? rectWidth / 20 : 0) || fontSize * 0.6;
+  }
+
   function layoutLines() {
     if (!wordEls.length) {
       lineEls = [];
@@ -505,15 +539,22 @@
     const fontSize = parseFloat(wordsStyle.fontSize) || 24;
     const wordGapPx = parseFloat(lineStyle.columnGap) || fontSize * 0.5;
 
-    const probe = document.createElement("span");
-    probe.className = "word-letters";
-    probe.style.position = "absolute";
-    probe.style.visibility = "hidden";
-    probe.textContent = "00000000000000000000";
-    tempLine.appendChild(probe);
-    const chWidth = (probe.getBoundingClientRect().width / 20) || fontSize * 0.6;
-    probe.remove();
+    const chWidth = measureCharWidth(tempLine, fontSize);
     cachedChWidth = chWidth;
+
+    for (let i = 0; i < wordEls.length; i++) {
+      const token = tokens[i];
+      const meta = wordMeta[i];
+      const w = wordEls[i];
+      if (mode === "dengan") {
+        if (meta) meta.reservedChars = token.show.length;
+        if (w.style.minWidth) w.style.minWidth = "";
+      } else {
+        const reservedChars = getReservedChars(token);
+        if (meta) meta.reservedChars = reservedChars;
+        w.style.minWidth = `${reservedChars * chWidth}px`;
+      }
+    }
 
     const groups = [];
     let currentGroup = [];
@@ -523,8 +564,9 @@
       const maxLineWidth = Math.max(chWidth * 10, containerWidth - chWidth * 2.5);
       for (let i = 0; i < wordEls.length; i++) {
         const w = wordEls[i];
-        const token = tokens[i];
-        const measuredWidth = w.getBoundingClientRect().width || token.show.length * chWidth;
+        const meta = wordMeta[i];
+        const reservedChars = (meta && meta.reservedChars) || tokens[i].show.length;
+        const measuredWidth = w.getBoundingClientRect().width || reservedChars * chWidth;
         const safeWidth = measuredWidth;
 
         const nextWidth = currentGroup.length === 0
@@ -544,7 +586,10 @@
     } else {
       let charCount = 0;
       for (let i = 0; i < tokens.length; i++) {
-        const tokenLen = tokens[i].show.length;
+        const meta = wordMeta[i];
+        const tokenLen = mode === "dengan"
+          ? tokens[i].show.length
+          : ((meta && meta.reservedChars) || tokens[i].show.length);
         if (currentGroup.length > 0 && charCount + 1 + tokenLen > 48) {
           groups.push(currentGroup);
           currentGroup = [i];
@@ -593,7 +638,7 @@
 
     // Ukur dan cache posisi kata serta huruf sekali saat layout agar pengetikan bebas reflow.
     const caretRect = caretEl.getBoundingClientRect();
-    caretWidth = (caretRect && caretRect.width > 0) ? caretRect.width : (caretEl.offsetWidth || (fontSize * 0.1));
+    caretWidth = (caretRect && caretRect.width > 0) ? caretRect.width : (caretEl.offsetWidth || 2);
     caretHeight = (caretRect && caretRect.height > 0) ? caretRect.height : (caretEl.offsetHeight || (fontSize * 1.2));
     const clueSpacePx = parseFloat(wordsStyle.getPropertyValue("--clue-space")) || 18;
     const letterLineHeightPx = parseFloat(wordsStyle.getPropertyValue("--letter-line-height")) || 30;
@@ -612,10 +657,14 @@
     for (let i = 0; i < wordMeta.length; i++) {
       const meta = wordMeta[i];
       const wEl = meta.wordEl;
-      const defaultBaseWidth = tokens[i].show.length * chWidth;
-      const diffCount = meta.view === "tanpa-prompt" || meta.view === "tanpa-empty"
-        ? 0
-        : (meta.letterSpans.length - tokens[i].show.length);
+      const reservedChars = meta.reservedChars || tokens[i].show.length;
+      const defaultBaseWidth = reservedChars * chWidth;
+      let diffCount = 0;
+      if (mode === "dengan") {
+        diffCount = meta.letterSpans.length - tokens[i].show.length;
+      } else if (meta.view === "tanpa-typed") {
+        diffCount = Math.max(0, meta.letterSpans.length - reservedChars);
+      }
       if (hasLayout) {
         const wRect = wEl.getBoundingClientRect();
         meta.wordLeft = wRect.left - wordsRect.left;
@@ -673,7 +722,8 @@
         wordLeft: 0,
         wordTop: 0,
         baseWidth: 0,
-        currentWidth: 0
+        currentWidth: 0,
+        reservedChars: 0
       });
       renderWord(i);
     }
@@ -699,88 +749,72 @@
     return Boolean(reducedMotionQuery && reducedMotionQuery.matches);
   }
 
-  function easeOutPower(t, power = 2.2) {
-    if (t <= 0) return 0;
-    if (t >= 1) return 1;
-    return 1 - Math.pow(1 - t, power);
-  }
-
   function round2(n) {
     return Math.round(n * 100) / 100;
   }
 
-  function sampleTweens(now) {
-    if (posTween !== null) {
-      const progress = posTween.duration <= 0 ? 1 : (now - posTween.startTime) / posTween.duration;
-      if (progress >= 1) {
-        caretAnimX = posTween.toX;
-        caretAnimY = posTween.toY;
-        posTween = null;
-      } else {
-        const eased = easeOutPower(Math.max(0, progress), 2.2);
-        caretAnimX = posTween.fromX + (posTween.toX - posTween.fromX) * eased;
-        caretAnimY = posTween.fromY + (posTween.toY - posTween.fromY) * eased;
-      }
+  function cancelCaretJumpRestore() {
+    if (caretJumpRaf1 !== null) {
+      cancelAnimationFrame(caretJumpRaf1);
+      caretJumpRaf1 = null;
     }
-
-    if (scrollTween !== null) {
-      const progress = scrollTween.duration <= 0 ? 1 : (now - scrollTween.startTime) / scrollTween.duration;
-      if (progress >= 1) {
-        scrollAnimY = scrollTween.toY;
-        scrollTween = null;
-      } else {
-        const eased = easeOutPower(Math.max(0, progress), 2.2);
-        scrollAnimY = scrollTween.fromY + (scrollTween.toY - scrollTween.fromY) * eased;
-      }
+    if (caretJumpRaf2 !== null) {
+      cancelAnimationFrame(caretJumpRaf2);
+      caretJumpRaf2 = null;
     }
   }
 
-  function applyTransforms() {
-    const scrollPx = round2(scrollAnimY);
-    if (scrollPx !== lastWrittenScrollY) {
-      lastWrittenScrollY = scrollPx;
-      wordsEl.style.transform = `translate3d(0, ${-scrollPx}px, 0)`;
+  function scheduleCaretJumpRestore() {
+    cancelCaretJumpRestore();
+    if (typeof requestAnimationFrame !== "function") {
+      caretEl.classList.remove("is-jumping");
+      return;
     }
+    caretJumpRaf1 = requestAnimationFrame(() => {
+      caretJumpRaf1 = null;
+      caretJumpRaf2 = requestAnimationFrame(() => {
+        caretJumpRaf2 = null;
+        caretEl.classList.remove("is-jumping");
+      });
+    });
+  }
 
-    const screenX = round2(caretAnimX);
-    const screenY = round2(caretAnimY - scrollAnimY);
-    if (screenX !== lastWrittenCaretX || screenY !== lastWrittenCaretY) {
-      lastWrittenCaretX = screenX;
-      lastWrittenCaretY = screenY;
-      caretEl.style.transform = `translate3d(${screenX}px, ${screenY}px, 0)`;
+  function cancelStageTransitionRestore() {
+    if (stageRestoreRaf1 !== null) {
+      cancelAnimationFrame(stageRestoreRaf1);
+      stageRestoreRaf1 = null;
+    }
+    if (stageRestoreRaf2 !== null) {
+      cancelAnimationFrame(stageRestoreRaf2);
+      stageRestoreRaf2 = null;
     }
   }
 
-  function stopCaretAnimations() {
-    if (animRafId !== null) {
-      cancelAnimationFrame(animRafId);
-      animRafId = null;
+  function scheduleStageTransitionRestore() {
+    cancelStageTransitionRestore();
+    if (typeof requestAnimationFrame !== "function") {
+      wordsStageEl.classList.remove("no-transition");
+      return;
     }
-    posTween = null;
-    scrollTween = null;
+    stageRestoreRaf1 = requestAnimationFrame(() => {
+      stageRestoreRaf1 = null;
+      stageRestoreRaf2 = requestAnimationFrame(() => {
+        stageRestoreRaf2 = null;
+        wordsStageEl.classList.remove("no-transition");
+      });
+    });
   }
 
-  function stepAnimations() {
-    animRafId = null;
-    if (finished || (!posTween && !scrollTween)) return;
-    sampleTweens(performance.now());
-    applyTransforms();
-    if (posTween !== null || scrollTween !== null) {
-      animRafId = requestAnimationFrame(stepAnimations);
-    }
+  function cancelCaretMotion() {
+    cancelCaretJumpRestore();
+    cancelStageTransitionRestore();
   }
 
-  function scheduleAnimTick() {
-    if (animRafId === null && (posTween !== null || scrollTween !== null)) {
-      animRafId = requestAnimationFrame(stepAnimations);
-    }
-  }
-
-  function updateCaretAndScroll(instant = false, now = performance.now()) {
+  function updateCaretAndScroll(instant = false) {
     const meta = wordMeta[tIdx];
     const token = tokens[tIdx];
     if (!meta || !token || finished) {
-      stopCaretAnimations();
+      cancelCaretMotion();
       if (caretVisible) {
         caretEl.style.display = "none";
         caretVisible = false;
@@ -813,7 +847,9 @@
     } else if (typed.length === 0) {
       relX = meta.letterLefts.length > 0 ? meta.letterLefts[0] : 0;
     } else {
-      const target = bestMatchingTarget(token, typed);
+      const target = meta.renderedTyped === typed
+        ? meta.renderedTarget
+        : bestMatchingTarget(token, typed);
       const displayedLen = Math.min(typed.length, target.length + MAX_EXTRA);
       relX = displayedLen * cachedChWidth;
     }
@@ -822,66 +858,53 @@
     const rawY = meta.wordTop + cachedLetterTop + (cachedLetterHeight - caretHeight) / 2;
     const caretWordX = round2(rawX - caretHalfW);
     const caretWordY = round2(rawY);
+    const scrollPx = round2(nextScrollY);
 
-    // Sinkronkan posisi animasi terkini lalu retarget dengan kurva ease-out cepat ala Monkeytype.
-    sampleTweens(now);
+    const reduced = prefersReducedMotion();
+    const snapAll = instant || reduced;
+    const lineChanged = !snapAll && activeLine !== -1 && nextActiveLine !== activeLine;
 
-    if (instant || prefersReducedMotion()) {
-      stopCaretAnimations();
-      caretTargetX = caretWordX;
-      caretTargetY = caretWordY;
-      currentScrollY = nextScrollY;
-      caretAnimX = caretWordX;
-      caretAnimY = caretWordY;
-      scrollAnimY = nextScrollY;
+    if (snapAll) {
+      cancelCaretMotion();
+      wordsStageEl.classList.add("no-transition");
+      caretEl.classList.add("is-jumping");
+      if (!reduced) {
+        scheduleStageTransitionRestore();
+        scheduleCaretJumpRestore();
+      }
     } else {
-      if (caretWordX !== caretTargetX || caretWordY !== caretTargetY) {
-        posTween = null;
-        caretTargetX = caretWordX;
-        caretTargetY = caretWordY;
-        // Hindari caret melintas mundur melintasi seluruh lebar baris saat pindah baris.
-        if (activeLine !== -1 && nextActiveLine !== activeLine) {
-          caretAnimX = caretWordX;
-        }
-        if (caretAnimX !== caretWordX || caretAnimY !== caretWordY) {
-          posTween = {
-            fromX: caretAnimX,
-            fromY: caretAnimY,
-            toX: caretWordX,
-            toY: caretWordY,
-            startTime: now,
-            duration: CARET_DURATION_MS
-          };
-        }
+      if (scrollPx !== lastWrittenScrollY) {
+        cancelStageTransitionRestore();
+        wordsStageEl.classList.remove("no-transition");
       }
 
-      if (nextScrollY !== currentScrollY) {
-        scrollTween = null;
-        currentScrollY = nextScrollY;
-        if (scrollAnimY !== nextScrollY) {
-          scrollTween = {
-            fromY: scrollAnimY,
-            toY: nextScrollY,
-            startTime: now,
-            duration: SCROLL_DURATION_MS
-          };
-        }
+      if (lineChanged) {
+        caretEl.classList.add("is-jumping");
+        scheduleCaretJumpRestore();
+      } else if (caretJumpRaf1 === null && caretJumpRaf2 === null) {
+        caretEl.classList.remove("is-jumping");
       }
     }
 
+    if (scrollPx !== lastWrittenScrollY) {
+      lastWrittenScrollY = scrollPx;
+      wordsStageEl.style.transform = `translate3d(0, ${-scrollPx}px, 0)`;
+    }
+
+    if (caretWordX !== lastWrittenCaretX || caretWordY !== lastWrittenCaretY) {
+      lastWrittenCaretX = caretWordX;
+      lastWrittenCaretY = caretWordY;
+      caretEl.style.transform = `translate3d(${caretWordX}px, ${caretWordY}px, 0)`;
+    }
+
+    currentScrollY = nextScrollY;
     if (nextActiveLine !== activeLine || instant) {
       activeLine = nextActiveLine;
       wordsEl.dataset.line = String(activeLine);
     }
-    wordsEl.dataset.scrollY = String(currentScrollY);
 
     lastCaretX = caretWordX;
-    lastCaretY = round2(caretWordY - currentScrollY);
-
-    applyTransforms();
-    if (posTween !== null || scrollTween !== null) {
-      scheduleAnimTick();
-    }
+    lastCaretY = caretWordY;
   }
 
   function renderTypingSync(wordIndices) {
@@ -916,7 +939,8 @@
 
   function finish() {
     finished = true;
-    stopCaretAnimations();
+    flushCollectionState();
+    cancelCaretMotion();
     stopTimer();
     if (blinkTimerId !== null) {
       clearTimeout(blinkTimerId);
@@ -993,8 +1017,14 @@
   }
 
   function start(reuseQueue = false) {
+    initialStartDone = true;
+    if (resizeTimerId !== null) {
+      clearTimeout(resizeTimerId);
+      resizeTimerId = null;
+    }
+    flushCollectionState();
     if (!words.length) {
-      stopCaretAnimations();
+      cancelCaretMotion();
       stopTimer();
       queue = [];
       tokens = [];
@@ -1019,12 +1049,15 @@
         caretEl.style.display = "none";
         caretVisible = false;
       }
-      wordsEl.style.transform = "translate3d(0, 0, 0)";
+      currentScrollY = 0;
+      lastWrittenScrollY = 0;
+      wordsStageEl.classList.add("no-transition");
+      wordsStageEl.style.transform = "translate3d(0, 0, 0)";
       const levelName = LEVEL_LABELS[level] || "";
       wordsEl.innerHTML = `<div class="pool-empty">Semua kosakata pada tingkat ${escapeHtml(levelName)} telah ditandai hafal. Lepas centang di Buku Koleksi untuk memunculkannya kembali.</div>`;
       return;
     }
-    stopCaretAnimations();
+    cancelCaretMotion();
     if (!reuseQueue || queue.length === 0) {
       queue = shuffle(words).slice(0, Math.min(total, words.length));
     }
@@ -1042,11 +1075,6 @@
     finished = false;
     activeLine = -1;
     currentScrollY = -1;
-    caretTargetX = NaN;
-    caretTargetY = NaN;
-    caretAnimX = 0;
-    caretAnimY = 0;
-    scrollAnimY = 0;
     lastWrittenCaretX = NaN;
     lastWrittenCaretY = NaN;
     lastWrittenScrollY = NaN;
@@ -1175,6 +1203,16 @@
     tabPressed = false;
   });
 
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden" || document.hidden) {
+      flushCollectionState();
+    }
+  });
+
+  window.addEventListener("pagehide", () => {
+    flushCollectionState();
+  });
+
   // Fallback untuk papan ketik virtual pada perangkat seluler.
   inputEl.addEventListener("input", () => {
     const val = inputEl.value;
@@ -1283,11 +1321,17 @@
     inputEl.focus({ preventScroll: true });
   });
 
-  window.addEventListener("resize", () => {
+  function handleResize() {
+    resizeTimerId = null;
     if (!finished && tokens[tIdx]) {
       layoutLines();
       updateCaretAndScroll(true);
     }
+  }
+
+  window.addEventListener("resize", () => {
+    if (resizeTimerId !== null) clearTimeout(resizeTimerId);
+    resizeTimerId = setTimeout(handleResize, RESIZE_DEBOUNCE_MS);
   });
 
   function readStorageList(key) {
@@ -1327,6 +1371,7 @@
     collectionSet = new Set(collectionIds);
 
     memorizedSet = new Set(storedMemorized.filter(id => vocabById.has(id)));
+    collectionDirty = false;
     updateCollectionSummary();
   }
 
@@ -1338,15 +1383,18 @@
     writeStorageList(STORAGE_MEMORIZED_KEY, [...memorizedSet]);
   }
 
+  function flushCollectionState() {
+    if (!collectionDirty) return;
+    collectionDirty = false;
+    saveCollectionIds();
+    updateCollectionSummary();
+  }
+
   function recordCompletedWord(wordId) {
     if (!wordId || collectionSet.has(wordId)) return;
     collectionSet.add(wordId);
     collectionIds.push(wordId);
-    saveCollectionIds();
-    updateCollectionSummary();
-    if (bookOpen) {
-      renderCollectionBook();
-    }
+    collectionDirty = true;
   }
 
   function setWordMemorized(wordId, memorized) {
@@ -1448,6 +1496,7 @@
   }
 
   function openBook() {
+    flushCollectionState();
     tabPressed = false;
     bookOpen = true;
     collectionBackdropEl.hidden = false;
@@ -1476,6 +1525,42 @@
     words = allWords.filter(w => w.level === level && !memorizedSet.has(w.id));
   }
 
+  function getFontGateSpec() {
+    const rawSize = wordsEl && typeof getComputedStyle === "function"
+      ? parseFloat(getComputedStyle(wordsEl).fontSize)
+      : NaN;
+    const fontSize = Number.isFinite(rawSize) && rawSize > 0 ? rawSize : 24;
+    return `${fontSize}px "Roboto Mono"`;
+  }
+
+  function waitForFontGate(timeoutMs = FONT_GATE_TIMEOUT_MS) {
+    if (!document.fonts || typeof document.fonts.load !== "function") {
+      return null;
+    }
+    return new Promise(resolve => {
+      let settled = false;
+      let timerId = null;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        if (timerId !== null) clearTimeout(timerId);
+        resolve();
+      };
+      timerId = setTimeout(done, timeoutMs);
+      try {
+        Promise.resolve(document.fonts.load(getFontGateSpec())).then(done, done);
+      } catch {
+        done();
+      }
+    });
+  }
+
+  function hasSessionStarted() {
+    return startedAt !== null || tIdx > 0 || typed.length > 0;
+  }
+
+  const fontGatePromise = waitForFontGate(FONT_GATE_TIMEOUT_MS);
+
   function loadVocab(data) {
     allWords = data.map(w => ({
       id: w.id.toLowerCase(),
@@ -1499,7 +1584,15 @@
     }
     loadCollectionState();
     applyLevelFilter();
-    start(false);
+    if (fontGatePromise) {
+      fontGatePromise.then(() => {
+        if (!initialStartDone) {
+          start(false);
+        }
+      });
+    } else {
+      start(false);
+    }
   }
 
   if (Array.isArray(window.VOCAB)) {
@@ -1512,10 +1605,11 @@
 
   if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === "function") {
     document.fonts.ready.then(() => {
-      if (!finished && tokens[tIdx]) {
-        layoutLines();
-        updateCaretAndScroll(true);
-      }
+      if (finished || !tokens[tIdx] || hasSessionStarted()) return;
+      const nextChWidth = measureCharWidth(lineEls[0] || wordsEl);
+      if (Math.abs(nextChWidth - cachedChWidth) <= FONT_WIDTH_DELTA_THRESHOLD) return;
+      layoutLines();
+      updateCaretAndScroll(true);
     });
   }
 
@@ -1544,12 +1638,8 @@
         startedAt,
         activeLine,
         scrollY: currentScrollY,
-        scrollAnimY: round2(scrollAnimY),
         caretX: lastCaretX,
         caretY: lastCaretY,
-        caretAnimX: round2(caretAnimX),
-        caretAnimY: round2(caretAnimY - scrollAnimY),
-        isAnimating: Boolean(posTween || scrollTween),
         caretLeft: `${lastCaretX}px`,
         caretTop: `${lastCaretY}px`,
         lineCount: lineEls.length,
