@@ -7,7 +7,10 @@
    "large",
    "huge"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "gede"
+  ]
  },
  {
   "id": "kecil",
@@ -27,7 +30,10 @@
    "quick",
    "rapid"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "lekas"
+  ]
  },
  {
   "id": "lambat",
@@ -35,7 +41,10 @@
   "en": [
    "slow"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "pelan"
+  ]
  },
  {
   "id": "penting",
@@ -54,7 +63,10 @@
    "difficult",
    "hard"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "sukar"
+  ]
  },
  {
   "id": "mudah",
@@ -63,7 +75,10 @@
    "easy",
    "simple"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "gampang"
+  ]
  },
  {
   "id": "baru",
@@ -138,7 +153,10 @@
   "en": [
    "different"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "beda"
+  ]
  },
  {
   "id": "sama",
@@ -182,7 +200,10 @@
    "often",
    "frequently"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "kerap"
+  ]
  },
  {
   "id": "sudah",
@@ -215,7 +236,11 @@
    "only",
    "just"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "cuma",
+   "saja"
+  ]
  },
  {
   "id": "juga",
@@ -233,7 +258,10 @@
    "very",
    "really"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "amat"
+  ]
  },
  {
   "id": "hampir",
@@ -242,7 +270,10 @@
    "almost",
    "nearly"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "nyaris"
+  ]
  },
  {
   "id": "membuat",
@@ -251,7 +282,11 @@
    "make",
    "create"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "buat",
+   "bikin"
+  ]
  },
  {
   "id": "menggunakan",
@@ -260,7 +295,12 @@
    "use",
    "utilize"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "gunakan",
+   "pakai",
+   "memakai"
+  ]
  },
  {
   "id": "menjelaskan",
@@ -268,7 +308,12 @@
   "en": [
    "explain"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "jelaskan",
+   "menerangkan",
+   "terangkan"
+  ]
  },
  {
   "id": "meningkatkan",
@@ -278,7 +323,12 @@
    "improve",
    "raise"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "tingkatkan",
+   "menaikkan",
+   "naikkan"
+  ]
  },
  {
   "id": "menurunkan",
@@ -288,7 +338,10 @@
    "reduce",
    "lower"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "turunkan"
+  ]
  },
  {
   "id": "membutuhkan",
@@ -297,7 +350,12 @@
    "need",
    "require"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "butuhkan",
+   "memerlukan",
+   "perlu"
+  ]
  },
  {
   "id": "memilih",
@@ -307,7 +365,10 @@
    "select",
    "pick"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "pilih"
+  ]
  },
  {
   "id": "lingkungan",
@@ -324,7 +385,10 @@
    "society",
    "community"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "warga"
+  ]
  },
  {
   "id": "pemerintah",
@@ -357,7 +421,10 @@
    "opportunity",
    "chance"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "peluang"
+  ]
  },
  {
   "id": "tujuan",
@@ -385,7 +452,10 @@
   "en": [
    "reason"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "sebab"
+  ]
  },
  {
   "id": "cara",
@@ -437,7 +507,10 @@
   "en": [
    "solution"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "jalan keluar"
+  ]
  },
  {
   "id": "keputusan",
@@ -585,7 +658,10 @@
    "now",
    "currently"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "kini"
+  ]
  },
  {
   "id": "kemarin",
@@ -644,7 +720,11 @@
   "en": [
    "friend"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "kawan",
+   "sahabat"
+  ]
  },
  {
   "id": "keluarga",
@@ -661,7 +741,10 @@
    "mother",
    "mom"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "mama"
+  ]
  },
  {
   "id": "ayah",
@@ -670,7 +753,11 @@
    "father",
    "dad"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "bapak",
+   "papa"
+  ]
  },
  {
   "id": "guru",
@@ -686,7 +773,11 @@
   "en": [
    "student"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "murid",
+   "pelajar"
+  ]
  },
  {
   "id": "rumah",
@@ -752,7 +843,10 @@
   "en": [
    "money"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "duit"
+  ]
  },
  {
   "id": "mobil",
@@ -835,7 +929,10 @@
   "en": [
    "story"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "kisah"
+  ]
  },
  {
   "id": "makan",
@@ -876,7 +973,10 @@
   "en": [
    "walk"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "jalan"
+  ]
  },
  {
   "id": "berlari",
@@ -884,7 +984,10 @@
   "en": [
    "run"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "lari"
+  ]
  },
  {
   "id": "membaca",
@@ -892,7 +995,10 @@
   "en": [
    "read"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "baca"
+  ]
  },
  {
   "id": "menulis",
@@ -900,7 +1006,10 @@
   "en": [
    "write"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "tulis"
+  ]
  },
  {
   "id": "berbicara",
@@ -909,7 +1018,10 @@
    "speak",
    "talk"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "bicara"
+  ]
  },
  {
   "id": "mendengar",
@@ -918,7 +1030,12 @@
    "hear",
    "listen"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "dengar",
+   "mendengarkan",
+   "dengarkan"
+  ]
  },
  {
   "id": "melihat",
@@ -927,7 +1044,10 @@
    "see",
    "look"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "lihat"
+  ]
  },
  {
   "id": "membeli",
@@ -936,7 +1056,10 @@
    "buy",
    "purchase"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "beli"
+  ]
  },
  {
   "id": "menjual",
@@ -944,7 +1067,10 @@
   "en": [
    "sell"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "jual"
+  ]
  },
  {
   "id": "membayar",
@@ -952,7 +1078,10 @@
   "en": [
    "pay"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "bayar"
+  ]
  },
  {
   "id": "bekerja",
@@ -960,7 +1089,10 @@
   "en": [
    "work"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "kerja"
+  ]
  },
  {
   "id": "belajar",
@@ -977,7 +1109,10 @@
   "en": [
    "play"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "main"
+  ]
  },
  {
   "id": "datang",
@@ -986,7 +1121,10 @@
    "come",
    "arrive"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "tiba"
+  ]
  },
  {
   "id": "pergi",
@@ -995,7 +1133,10 @@
    "go",
    "leave"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "berangkat"
+  ]
  },
  {
   "id": "membuka",
@@ -1003,7 +1144,10 @@
   "en": [
    "open"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "buka"
+  ]
  },
  {
   "id": "menutup",
@@ -1012,7 +1156,10 @@
    "close",
    "shut"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "tutup"
+  ]
  },
  {
   "id": "memberi",
@@ -1020,7 +1167,13 @@
   "en": [
    "give"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "beri",
+   "memberikan",
+   "berikan",
+   "kasih"
+  ]
  },
  {
   "id": "menerima",
@@ -1029,7 +1182,10 @@
    "receive",
    "accept"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "terima"
+  ]
  },
  {
   "id": "mengambil",
@@ -1037,7 +1193,10 @@
   "en": [
    "take"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "ambil"
+  ]
  },
  {
   "id": "mencari",
@@ -1046,7 +1205,10 @@
    "search",
    "look for"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "cari"
+  ]
  },
  {
   "id": "menemukan",
@@ -1055,7 +1217,11 @@
    "find",
    "discover"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "temukan",
+   "menemui"
+  ]
  },
  {
   "id": "membantu",
@@ -1064,7 +1230,12 @@
    "help",
    "assist"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "bantu",
+   "menolong",
+   "tolong"
+  ]
  },
  {
   "id": "menunggu",
@@ -1072,7 +1243,10 @@
   "en": [
    "wait"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "tunggu"
+  ]
  },
  {
   "id": "baik",
@@ -1080,7 +1254,10 @@
   "en": [
    "good"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "bagus"
+  ]
  },
  {
   "id": "buruk",
@@ -1088,7 +1265,10 @@
   "en": [
    "bad"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "jelek"
+  ]
  },
  {
   "id": "benar",
@@ -1098,7 +1278,10 @@
    "right",
    "correct"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "betul"
+  ]
  },
  {
   "id": "salah",
@@ -1107,7 +1290,10 @@
    "wrong",
    "false"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "keliru"
+  ]
  },
  {
   "id": "senang",
@@ -1116,7 +1302,12 @@
    "happy",
    "glad"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "gembira",
+   "suka",
+   "bahagia"
+  ]
  },
  {
   "id": "sedih",
@@ -1124,7 +1315,10 @@
   "en": [
    "sad"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "murung"
+  ]
  },
  {
   "id": "marah",
@@ -1141,7 +1335,13 @@
   "en": [
    "tired"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "capek",
+   "letih",
+   "penat",
+   "capai"
+  ]
  },
  {
   "id": "lapar",
@@ -1275,7 +1475,11 @@
    "smart",
    "clever"
   ],
-  "level": 1
+  "level": 1,
+  "idAlt": [
+   "cerdas",
+   "pandai"
+  ]
  },
  {
   "id": "jarang",
@@ -1302,7 +1506,11 @@
    "show",
    "indicate"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "tunjukkan",
+   "menunjuk"
+  ]
  },
  {
   "id": "mencapai",
@@ -1311,7 +1519,11 @@
    "achieve",
    "reach"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "capai",
+   "menggapai"
+  ]
  },
  {
   "id": "menghindari",
@@ -1319,7 +1531,10 @@
   "en": [
    "avoid"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "hindari"
+  ]
  },
  {
   "id": "mempertimbangkan",
@@ -1327,7 +1542,10 @@
   "en": [
    "consider"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "pertimbangkan"
+  ]
  },
  {
   "id": "mengembangkan",
@@ -1335,7 +1553,10 @@
   "en": [
    "develop"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "kembangkan"
+  ]
  },
  {
   "id": "menghasilkan",
@@ -1344,7 +1565,10 @@
    "produce",
    "generate"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "hasilkan"
+  ]
  },
  {
   "id": "mempengaruhi",
@@ -1353,7 +1577,11 @@
    "affect",
    "influence"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "memengaruhi",
+   "pengaruhi"
+  ]
  },
  {
   "id": "menentukan",
@@ -1362,7 +1590,10 @@
    "determine",
    "decide"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "tentukan"
+  ]
  },
  {
   "id": "menyediakan",
@@ -1370,7 +1601,10 @@
   "en": [
    "provide"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "sediakan"
+  ]
  },
  {
   "id": "memperoleh",
@@ -1380,7 +1614,13 @@
    "get",
    "gain"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "peroleh",
+   "mendapat",
+   "dapat",
+   "mendapatkan"
+  ]
  },
  {
   "id": "menggambarkan",
@@ -1389,7 +1629,10 @@
    "describe",
    "depict"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "gambarkan"
+  ]
  },
  {
   "id": "membandingkan",
@@ -1397,7 +1640,10 @@
   "en": [
    "compare"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "bandingkan"
+  ]
  },
  {
   "id": "menyimpulkan",
@@ -1405,7 +1651,10 @@
   "en": [
    "conclude"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "simpulkan"
+  ]
  },
  {
   "id": "penelitian",
@@ -1414,7 +1663,10 @@
    "research",
    "study"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "riset"
+  ]
  },
  {
   "id": "perkembangan",
@@ -1458,7 +1710,10 @@
    "reality",
    "fact"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "fakta"
+  ]
  },
  {
   "id": "kemampuan",
@@ -1475,7 +1730,10 @@
   "en": [
    "success"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "kesuksesan"
+  ]
  },
  {
   "id": "kegagalan",
@@ -1509,7 +1767,10 @@
    "impact",
    "effect"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "akibat"
+  ]
  },
  {
   "id": "faktor",
@@ -1535,7 +1796,10 @@
    "handle",
    "tackle"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "atasi"
+  ]
  },
  {
   "id": "menyelesaikan",
@@ -1545,7 +1809,10 @@
    "finish",
    "complete"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "selesaikan"
+  ]
  },
  {
   "id": "memperbaiki",
@@ -1555,7 +1822,11 @@
    "repair",
    "improve"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "perbaiki",
+   "membetulkan"
+  ]
  },
  {
   "id": "memeriksa",
@@ -1565,7 +1836,10 @@
    "examine",
    "inspect"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "periksa"
+  ]
  },
  {
   "id": "mengatur",
@@ -1575,7 +1849,10 @@
    "organize",
    "manage"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "atur"
+  ]
  },
  {
   "id": "merencanakan",
@@ -1583,7 +1860,10 @@
   "en": [
    "plan"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "rencanakan"
+  ]
  },
  {
   "id": "mempersiapkan",
@@ -1591,7 +1871,12 @@
   "en": [
    "prepare"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "persiapkan",
+   "menyiapkan",
+   "siapkan"
+  ]
  },
  {
   "id": "mengumumkan",
@@ -1599,7 +1884,10 @@
   "en": [
    "announce"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "umumkan"
+  ]
  },
  {
   "id": "melaporkan",
@@ -1607,7 +1895,10 @@
   "en": [
    "report"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "laporkan"
+  ]
  },
  {
   "id": "menyarankan",
@@ -1617,7 +1908,11 @@
    "recommend",
    "advise"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "sarankan",
+   "menganjurkan"
+  ]
  },
  {
   "id": "menolak",
@@ -1627,7 +1922,10 @@
    "reject",
    "decline"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "tolak"
+  ]
  },
  {
   "id": "menyetujui",
@@ -1636,7 +1934,10 @@
    "agree",
    "approve"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "setujui"
+  ]
  },
  {
   "id": "mempercayai",
@@ -1645,7 +1946,10 @@
    "trust",
    "believe"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "percaya"
+  ]
  },
  {
   "id": "meragukan",
@@ -1653,7 +1957,11 @@
   "en": [
    "doubt"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "ragukan",
+   "ragu"
+  ]
  },
  {
   "id": "mengingatkan",
@@ -1661,7 +1969,10 @@
   "en": [
    "remind"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "ingatkan"
+  ]
  },
  {
   "id": "melupakan",
@@ -1669,7 +1980,11 @@
   "en": [
    "forget"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "lupakan",
+   "lupa"
+  ]
  },
  {
   "id": "menyesal",
@@ -1677,7 +1992,10 @@
   "en": [
    "regret"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "sesal"
+  ]
  },
  {
   "id": "berharap",
@@ -1686,7 +2004,10 @@
    "hope",
    "expect"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "harap"
+  ]
  },
  {
   "id": "memastikan",
@@ -1696,7 +2017,10 @@
    "make sure",
    "confirm"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "pastikan"
+  ]
  },
  {
   "id": "membuktikan",
@@ -1704,7 +2028,10 @@
   "en": [
    "prove"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "buktikan"
+  ]
  },
  {
   "id": "mengakui",
@@ -1713,7 +2040,10 @@
    "admit",
    "acknowledge"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "akui"
+  ]
  },
  {
   "id": "menyangkal",
@@ -1721,7 +2051,11 @@
   "en": [
    "deny"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "sangkal",
+   "membantah"
+  ]
  },
  {
   "id": "mengeluh",
@@ -1729,7 +2063,10 @@
   "en": [
    "complain"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "keluh"
+  ]
  },
  {
   "id": "memuji",
@@ -1737,7 +2074,10 @@
   "en": [
    "praise"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "puji"
+  ]
  },
  {
   "id": "menghargai",
@@ -1746,7 +2086,10 @@
    "appreciate",
    "respect"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "hargai"
+  ]
  },
  {
   "id": "melindungi",
@@ -1754,7 +2097,10 @@
   "en": [
    "protect"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "lindungi"
+  ]
  },
  {
   "id": "merusak",
@@ -1763,7 +2109,11 @@
    "damage",
    "destroy"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "rusak",
+   "menghancurkan"
+  ]
  },
  {
   "id": "mengganggu",
@@ -1772,7 +2122,10 @@
    "disturb",
    "bother"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "ganggu"
+  ]
  },
  {
   "id": "menunda",
@@ -1781,7 +2134,10 @@
    "delay",
    "postpone"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "tunda"
+  ]
  },
  {
   "id": "membatalkan",
@@ -1789,7 +2145,10 @@
   "en": [
    "cancel"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "batalkan"
+  ]
  },
  {
   "id": "melanjutkan",
@@ -1798,7 +2157,10 @@
    "continue",
    "resume"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "lanjutkan"
+  ]
  },
  {
   "id": "mengulang",
@@ -1806,7 +2168,11 @@
   "en": [
    "repeat"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "ulang",
+   "mengulangi"
+  ]
  },
  {
   "id": "mengganti",
@@ -1815,7 +2181,10 @@
    "replace",
    "change"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "ganti"
+  ]
  },
  {
   "id": "mengumpulkan",
@@ -1824,7 +2193,10 @@
    "collect",
    "gather"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "kumpulkan"
+  ]
  },
  {
   "id": "mengundang",
@@ -1832,7 +2204,10 @@
   "en": [
    "invite"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "undang"
+  ]
  },
  {
   "id": "mengunjungi",
@@ -1840,7 +2215,10 @@
   "en": [
    "visit"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "kunjungi"
+  ]
  },
  {
   "id": "berhasil",
@@ -1848,7 +2226,10 @@
   "en": [
    "succeed"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "sukses"
+  ]
  },
  {
   "id": "menyerah",
@@ -1866,7 +2247,10 @@
    "survive",
    "endure"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "tahan"
+  ]
  },
  {
   "id": "tumbuh",
@@ -1882,7 +2266,10 @@
   "en": [
    "spread"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "sebar"
+  ]
  },
  {
   "id": "menghilang",
@@ -1891,7 +2278,10 @@
    "disappear",
    "vanish"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "hilang"
+  ]
  },
  {
   "id": "muncul",
@@ -1900,7 +2290,10 @@
    "appear",
    "emerge"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "timbul"
+  ]
  },
  {
   "id": "bekerja sama",
@@ -1909,7 +2302,10 @@
    "cooperate",
    "collaborate"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "kerja sama"
+  ]
  },
  {
   "id": "tanggung jawab",
@@ -1935,7 +2331,10 @@
    "rule",
    "regulation"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "peraturan"
+  ]
  },
  {
   "id": "izin",
@@ -1968,7 +2367,10 @@
   "en": [
    "advice"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "saran"
+  ]
  },
  {
   "id": "dukungan",
@@ -1992,7 +2394,10 @@
   "en": [
    "skill"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "keahlian"
+  ]
  },
  {
   "id": "prestasi",
@@ -2141,7 +2546,10 @@
   "en": [
    "pollution"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "pencemaran"
+  ]
  },
  {
   "id": "daur ulang",
@@ -2159,7 +2567,10 @@
    "security",
    "safety"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "keselamatan"
+  ]
  },
  {
   "id": "anggaran",
@@ -2176,7 +2587,10 @@
    "cost",
    "expense"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "ongkos"
+  ]
  },
  {
   "id": "pendapatan",
@@ -2185,7 +2599,10 @@
    "income",
    "revenue"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "penghasilan"
+  ]
  },
  {
   "id": "tabungan",
@@ -2193,7 +2610,10 @@
   "en": [
    "savings"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "simpanan"
+  ]
  },
  {
   "id": "pelanggan",
@@ -2227,7 +2647,11 @@
    "worried",
    "anxious"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "cemas",
+   "waswas"
+  ]
  },
  {
   "id": "kecewa",
@@ -2276,7 +2700,10 @@
   "en": [
    "wise"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "arif"
+  ]
  },
  {
   "id": "adil",
@@ -2293,7 +2720,10 @@
   "en": [
    "polite"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "santun"
+  ]
  },
  {
   "id": "tenang",
@@ -2301,7 +2731,10 @@
   "en": [
    "calm"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "kalem"
+  ]
  },
  {
   "id": "sibuk",
@@ -2317,7 +2750,10 @@
   "en": [
    "late"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "telat"
+  ]
  },
  {
   "id": "tepat waktu",
@@ -2377,7 +2813,10 @@
   "en": [
    "similar"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "serupa"
+  ]
  },
  {
   "id": "cocok",
@@ -2386,7 +2825,11 @@
    "suitable",
    "fit"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "sesuai",
+   "pas"
+  ]
  },
  {
   "id": "terbatas",
@@ -2435,7 +2878,10 @@
   "en": [
    "suddenly"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "mendadak"
+  ]
  },
  {
   "id": "segera",
@@ -2444,7 +2890,10 @@
    "immediately",
    "soon"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "lekas"
+  ]
  },
  {
   "id": "kadang-kadang",
@@ -2452,7 +2901,10 @@
   "en": [
    "sometimes"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "kadang"
+  ]
  },
  {
   "id": "biasanya",
@@ -2479,7 +2931,10 @@
    "generally",
    "in general"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "umumnya"
+  ]
  },
  {
   "id": "misalnya",
@@ -2488,7 +2943,10 @@
    "for example",
    "for instance"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "contohnya"
+  ]
  },
  {
   "id": "terutama",
@@ -2505,7 +2963,10 @@
   "en": [
    "directly"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "langsung"
+  ]
  },
  {
   "id": "secara perlahan",
@@ -2514,7 +2975,11 @@
    "slowly",
    "gradually"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "perlahan",
+   "pelan-pelan"
+  ]
  },
  {
   "id": "kira-kira",
@@ -2523,7 +2988,10 @@
    "approximately",
    "roughly"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "sekitar"
+  ]
  },
  {
   "id": "walaupun begitu",
@@ -2541,7 +3009,11 @@
    "therefore",
    "so"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "karena itu",
+   "maka"
+  ]
  },
  {
   "id": "di luar dugaan",
@@ -2558,7 +3030,10 @@
    "intentionally",
    "on purpose"
   ],
-  "level": 2
+  "level": 2,
+  "idAlt": [
+   "sengaja"
+  ]
  },
  {
   "id": "menganalisis",
@@ -2566,7 +3041,10 @@
   "en": [
    "analyze"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "analisis"
+  ]
  },
  {
   "id": "mengevaluasi",
@@ -2575,7 +3053,10 @@
    "evaluate",
    "assess"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "evaluasi"
+  ]
  },
  {
   "id": "menafsirkan",
@@ -2583,7 +3064,10 @@
   "en": [
    "interpret"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "tafsirkan"
+  ]
  },
  {
   "id": "membantah",
@@ -2592,7 +3076,10 @@
    "refute",
    "disprove"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "bantah"
+  ]
  },
  {
   "id": "memvalidasi",
@@ -2601,7 +3088,10 @@
    "validate",
    "verify"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "validasi"
+  ]
  },
  {
   "id": "mengimplikasikan",
@@ -2618,7 +3108,10 @@
    "assume",
    "presume"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "asumsikan"
+  ]
  },
  {
   "id": "mendemonstrasikan",
@@ -2626,7 +3119,10 @@
   "en": [
    "demonstrate"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "demonstrasikan"
+  ]
  },
  {
   "id": "menggarisbawahi",
@@ -2645,7 +3141,10 @@
    "trigger",
    "spark"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "picu"
+  ]
  },
  {
   "id": "memperburuk",
@@ -2665,7 +3164,10 @@
    "mitigate",
    "ease"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "redakan"
+  ]
  },
  {
   "id": "menghambat",
@@ -2675,7 +3177,10 @@
    "impede",
    "inhibit"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "hambat"
+  ]
  },
  {
   "id": "mendorong",
@@ -2685,7 +3190,10 @@
    "promote",
    "foster"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "dorong"
+  ]
  },
  {
   "id": "memprioritaskan",
@@ -2693,7 +3201,10 @@
   "en": [
    "prioritize"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "prioritaskan"
+  ]
  },
  {
   "id": "mengalokasikan",
@@ -2701,7 +3212,10 @@
   "en": [
    "allocate"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "alokasikan"
+  ]
  },
  {
   "id": "mengklasifikasikan",
@@ -2710,7 +3224,10 @@
    "classify",
    "categorize"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "klasifikasikan"
+  ]
  },
  {
   "id": "mengidentifikasi",
@@ -2718,7 +3235,10 @@
   "en": [
    "identify"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "identifikasi"
+  ]
  },
  {
   "id": "mengobservasi",
@@ -2726,7 +3246,10 @@
   "en": [
    "observe"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "observasi"
+  ]
  },
  {
   "id": "memprediksi",
@@ -2735,7 +3258,10 @@
    "predict",
    "forecast"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "prediksi"
+  ]
  },
  {
   "id": "berkorelasi",
@@ -2760,7 +3286,10 @@
   "en": [
    "dominate"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "dominasi"
+  ]
  },
  {
   "id": "memanipulasi",
@@ -2768,7 +3297,10 @@
   "en": [
    "manipulate"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "manipulasi"
+  ]
  },
  {
   "id": "mengadvokasi",
@@ -2776,7 +3308,10 @@
   "en": [
    "advocate"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "advokasi"
+  ]
  },
  {
   "id": "mengintegrasikan",
@@ -2784,7 +3319,10 @@
   "en": [
    "integrate"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "integrasikan"
+  ]
  },
  {
   "id": "beradaptasi",
@@ -2792,7 +3330,10 @@
   "en": [
    "adapt"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "adaptasi"
+  ]
  },
  {
   "id": "berevolusi",
@@ -2800,7 +3341,10 @@
   "en": [
    "evolve"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "evolusi"
+  ]
  },
  {
   "id": "memitigasi",
@@ -2808,7 +3352,10 @@
   "en": [
    "mitigate"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "mitigasi"
+  ]
  },
  {
   "id": "mereplikasi",
@@ -2816,7 +3363,10 @@
   "en": [
    "replicate"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "replikasi"
+  ]
  },
  {
   "id": "memfasilitasi",
@@ -2824,7 +3374,10 @@
   "en": [
    "facilitate"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "fasilitasi"
+  ]
  },
  {
   "id": "mempertahankan",
@@ -2833,7 +3386,10 @@
    "sustain",
    "maintain"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "pertahankan"
+  ]
  },
  {
   "id": "menyelidiki",
@@ -2842,7 +3398,10 @@
    "investigate",
    "examine"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "selidiki"
+  ]
  },
  {
   "id": "mengusulkan",
@@ -2850,7 +3409,10 @@
   "en": [
    "propose"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "usulkan"
+  ]
  },
  {
   "id": "menyatakan",
@@ -2860,7 +3422,10 @@
    "state",
    "claim"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "nyatakan"
+  ]
  },
  {
   "id": "mengungkapkan",
@@ -2869,7 +3434,10 @@
    "reveal",
    "disclose"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "ungkapkan"
+  ]
  },
  {
   "id": "mengabaikan",
@@ -2879,7 +3447,10 @@
    "disregard",
    "ignore"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "abaikan"
+  ]
  },
  {
   "id": "memperluas",
@@ -2888,7 +3459,10 @@
    "expand",
    "broaden"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "perluas"
+  ]
  },
  {
   "id": "membatasi",
@@ -2898,7 +3472,10 @@
    "limit",
    "constrain"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "batasi"
+  ]
  },
  {
   "id": "mengadopsi",
@@ -2906,7 +3483,10 @@
   "en": [
    "adopt"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "adopsi"
+  ]
  },
  {
   "id": "memodifikasi",
@@ -2914,7 +3494,10 @@
   "en": [
    "modify"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "modifikasi"
+  ]
  },
  {
   "id": "merumuskan",
@@ -2922,7 +3505,10 @@
   "en": [
    "formulate"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "rumuskan"
+  ]
  },
  {
   "id": "mengukur",
@@ -2931,7 +3517,10 @@
    "measure",
    "quantify"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "ukur"
+  ]
  },
  {
   "id": "memproyeksikan",
@@ -2939,7 +3528,10 @@
   "en": [
    "project"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "proyeksikan"
+  ]
  },
  {
   "id": "mengurangi",
@@ -2948,7 +3540,10 @@
    "diminish",
    "reduce"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "kurangi"
+  ]
  },
  {
   "id": "mempercepat",
@@ -2956,7 +3551,10 @@
   "en": [
    "accelerate"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "percepat"
+  ]
  },
  {
   "id": "mempertanyakan",
@@ -2965,7 +3563,10 @@
    "question",
    "challenge"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "pertanyakan"
+  ]
  },
  {
   "id": "menekankan",
@@ -2974,7 +3575,10 @@
    "emphasize",
    "stress"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "tekankan"
+  ]
  },
  {
   "id": "mengaitkan",
@@ -2983,7 +3587,10 @@
    "associate",
    "link"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "kaitkan"
+  ]
  },
  {
   "id": "mengelaborasi",
@@ -2991,7 +3598,10 @@
   "en": [
    "elaborate"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "elaborasi"
+  ]
  },
  {
   "id": "hipotesis",
@@ -3461,7 +4071,10 @@
   "en": [
    "comprehensive"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "menyeluruh"
+  ]
  },
  {
   "id": "kritis",
@@ -3517,7 +4130,10 @@
   "en": [
    "implicit"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "tersirat"
+  ]
  },
  {
   "id": "eksplisit",
@@ -3525,7 +4141,10 @@
   "en": [
    "explicit"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "tersurat"
+  ]
  },
  {
   "id": "ambivalen",
@@ -3549,7 +4168,10 @@
   "en": [
    "optimistic"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "optimis"
+  ]
  },
  {
   "id": "pesimistis",
@@ -3557,7 +4179,10 @@
   "en": [
    "pessimistic"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "pesimis"
+  ]
  },
  {
   "id": "pragmatis",
@@ -3638,7 +4263,10 @@
   "en": [
    "resilient"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "kuat"
+  ]
  },
  {
   "id": "berkelanjutan",
@@ -3670,7 +4298,10 @@
   "en": [
    "complex"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "rumit"
+  ]
  },
  {
   "id": "mendalam",
@@ -3697,7 +4328,10 @@
    "adequate",
    "sufficient"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "cukup"
+  ]
  },
  {
   "id": "langka",
@@ -3706,7 +4340,10 @@
    "scarce",
    "rare"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "jarang"
+  ]
  },
  {
   "id": "melimpah",
@@ -3714,7 +4351,10 @@
   "en": [
    "abundant"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "berlimpah"
+  ]
  },
  {
   "id": "ketat",
@@ -3767,7 +4407,10 @@
   "en": [
    "gradually"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "bertahap"
+  ]
  },
  {
   "id": "secara signifikan",
@@ -3810,6 +4453,9 @@
   "en": [
    "simultaneously"
   ],
-  "level": 3
+  "level": 3,
+  "idAlt": [
+   "bersamaan"
+  ]
  }
 ]
