@@ -125,9 +125,20 @@
     const primaryEn = word.en[0] || "";
     const bankMatches = enToIds.get(primaryEn) || [];
     const answers = [word.id];
-    for (const id of bankMatches) {
-      if (!answers.includes(id)) {
-        answers.push(id);
+    for (const alt of word.idAlt || []) {
+      if (!answers.includes(alt)) {
+        answers.push(alt);
+      }
+    }
+    for (const match of bankMatches) {
+      if (match.pos !== word.pos) continue;
+      if (!answers.includes(match.id)) {
+        answers.push(match.id);
+      }
+      for (const alt of match.idAlt || []) {
+        if (!answers.includes(alt)) {
+          answers.push(alt);
+        }
       }
     }
     return answers;
@@ -1566,6 +1577,7 @@
       id: w.id.toLowerCase(),
       pos: w.pos,
       en: w.en.map(s => s.toLowerCase()),
+      idAlt: Array.isArray(w.idAlt) ? w.idAlt.map(s => s.toLowerCase()) : [],
       level: Number(w.level) || 1
     }));
     vocabById = new Map(allWords.map(w => [w.id, w]));
@@ -1577,8 +1589,8 @@
           list = [];
           enToIds.set(eng, list);
         }
-        if (!list.includes(w.id)) {
-          list.push(w.id);
+        if (!list.some(m => m.id === w.id)) {
+          list.push(w);
         }
       }
     }
