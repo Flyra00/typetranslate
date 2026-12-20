@@ -212,9 +212,12 @@ header {
   position: absolute;
   top: calc(100% + 10px);
   left: 0;
-  width: 280px;
+  width: 296px;
   max-width: calc(100vw - 56px);
   padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   background: var(--surface);
   border: 1px solid rgba(130, 146, 149, 0.24);
   border-radius: 10px;
@@ -236,6 +239,12 @@ header {
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+.practice-mode-group {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .practice-mode-popover-title {
@@ -1174,7 +1183,7 @@ kbd {
     top: calc(100% + 6px);
     left: 0;
     right: 0;
-    width: min(280px, 100%);
+    width: min(296px, 100%);
     max-width: 100%;
   }
 
