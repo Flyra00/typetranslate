@@ -1,6 +1,8 @@
 (() => {
   "use strict";
 
+  const MIN_WORDS = 5;
+  const MAX_WORDS = 200;
   const MAX_EXTRA = 12;
   const FONT_GATE_TIMEOUT_MS = 200;
   const FONT_WIDTH_DELTA_THRESHOLD = 0.05;
@@ -8,6 +10,7 @@
   const STORAGE_COLLECTION_KEY = "typetranslate.collection";
   const STORAGE_MEMORIZED_KEY = "typetranslate.memorized";
   const LEVEL_LABELS = { 1: "Dasar", 2: "Menengah", 3: "Akademik" };
+  const PRACTICE_MODE_LABELS = { vocab: "Kosakata" };
   const reducedMotionQuery = typeof window.matchMedia === "function"
     ? window.matchMedia("(prefers-reduced-motion: reduce)")
     : null;
@@ -29,6 +32,11 @@
   const resCorrectEl = el("res-correct");
   const missedEl = el("missed");
   const bookBtnEl = el("btn-book");
+  const practiceModeBtnEl = el("btn-practice-mode");
+  const practiceModeLabelEl = el("practice-mode-label");
+  const practiceModePopoverEl = el("practice-mode-popover");
+  const hintToggleEl = el("btn-hint-toggle");
+  const countInputEl = el("word-count-input");
   const bookTriggerCountEl = el("book-trigger-count");
   const collectionBackdropEl = el("collection-backdrop");
   const collectionPanelEl = el("collection-panel");
@@ -51,6 +59,8 @@
   let words = [];
   let total = 25;
   let direction = "id-en";
+  let practiceMode = "vocab";
+  let practiceModeOpen = false;
   let mode = "tanpa";
   let level = 1;
   let collectionIds = [];
@@ -1140,11 +1150,28 @@
   document.addEventListener("keydown", e => {
     if (e.isComposing) return;
 
+    if (practiceModeOpen) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        closePracticeModePopover({ restoreFocus: true });
+      }
+      return;
+    }
+
     if (bookOpen) {
       if (e.key === "Escape" && e.target !== collectionSearchEl && e.target !== collectionFilterEl) {
         e.preventDefault();
         closeBook();
       }
+      return;
+    }
+
+    if (
+      e.target === countInputEl ||
+      e.target === practiceModeBtnEl ||
+      (practiceModePopoverEl && practiceModePopoverEl.contains(e.target))
+    ) {
       return;
     }
 
@@ -1235,22 +1262,127 @@
   inputEl.addEventListener("input", () => {
     const val = inputEl.value;
     inputEl.value = "";
-    if (!val || finished || bookOpen) return;
+    if (!val || finished || bookOpen || practiceModeOpen) return;
     for (const ch of val) {
-      if (finished || bookOpen) break;
+      if (finished || bookOpen || practiceModeOpen) break;
       handleChar(ch);
     }
   });
 
+  function parseCustomWordCount(raw) {
+    const trimmed = String(raw ?? "").trim();
+    if (!/^[+-]?\d+(?:\.\d+)?$/.test(trimmed)) return null;
+    const num = Number(trimmed);
+    if (!Number.isFinite(num)) return null;
+    return Math.min(MAX_WORDS, Math.max(MIN_WORDS, Math.round(num)));
+  }
+
+  function syncPracticeModeControls() {
+    const label = PRACTICE_MODE_LABELS[practiceMode] || "Kosakata";
+    if (practiceModeLabelEl) {
+      practiceModeLabelEl.textContent = label;
+    }
+    if (practiceModeBtnEl) {
+      practiceModeBtnEl.setAttribute("aria-label", `Mode latihan: ${label}`);
+      practiceModeBtnEl.setAttribute("aria-expanded", String(practiceModeOpen));
+    }
+    if (practiceModePopoverEl) {
+      practiceModePopoverEl.hidden = !practiceModeOpen;
+      practiceModePopoverEl.querySelectorAll(".practice-mode-option").forEach(btn => {
+        const isActive = btn.dataset.practiceMode === practiceMode;
+        btn.classList.toggle("active", isActive);
+        btn.setAttribute("aria-pressed", String(isActive));
+      });
+    }
+  }
+
+  function openPracticeModePopover() {
+    if (!practiceModePopoverEl || !practiceModeBtnEl || bookOpen) return;
+    tabPressed = false;
+    practiceModeOpen = true;
+    syncPracticeModeControls();
+  }
+
+  function closePracticeModePopover({ restoreFocus = false } = {}) {
+    if (!practiceModeOpen) return;
+    practiceModeOpen = false;
+    syncPracticeModeControls();
+    if (restoreFocus) {
+      if (!finished && !bookOpen) {
+        inputEl.focus({ preventScroll: true });
+      } else if (practiceModeBtnEl && !bookOpen) {
+        practiceModeBtnEl.focus();
+      }
+    }
+  }
+
+  function syncHintToggle() {
+    if (!hintToggleEl) return;
+    const isWithTranslation = mode === "dengan";
+    hintToggleEl.classList.toggle("active", isWithTranslation);
+    hintToggleEl.setAttribute("aria-pressed", String(isWithTranslation));
+  }
+
+  function syncWordCountControls() {
+    document.querySelectorAll("#modes button").forEach(b => {
+      const count = parseInt(b.dataset.count, 10);
+      b.classList.toggle("active", count === total);
+    });
+    if (countInputEl) {
+      countInputEl.value = String(total);
+    }
+  }
+
+  function applyCustomWordCount() {
+    if (!countInputEl) return false;
+    const parsed = parseCustomWordCount(countInputEl.value);
+    if (parsed === null) {
+      countInputEl.value = String(total);
+      return false;
+    }
+    total = parsed;
+    syncWordCountControls();
+    countInputEl.blur();
+    start(false);
+    inputEl.focus({ preventScroll: true });
+    return true;
+  }
+
   el("modes").addEventListener("click", e => {
     const btn = e.target.closest("button");
     if (!btn) return;
-    document.querySelectorAll("#modes button").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
     total = parseInt(btn.dataset.count, 10);
+    syncWordCountControls();
     btn.blur();
     start(false);
   });
+
+  if (countInputEl) {
+    countInputEl.addEventListener("keydown", e => {
+      if (e.isComposing) return;
+      if (e.key === "Enter") {
+        e.preventDefault();
+        e.stopPropagation();
+        applyCustomWordCount();
+        return;
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        countInputEl.value = String(total);
+        countInputEl.blur();
+        if (!finished && !bookOpen) {
+          inputEl.focus({ preventScroll: true });
+        }
+        return;
+      }
+      e.stopPropagation();
+    });
+
+    countInputEl.addEventListener("blur", () => {
+      countInputEl.value = String(total);
+    });
+  }
 
   el("direction-modes").addEventListener("click", e => {
     const btn = e.target.closest("button");
@@ -1262,15 +1394,41 @@
     start(false);
   });
 
-  el("hint-modes").addEventListener("click", e => {
-    const btn = e.target.closest("button");
-    if (!btn) return;
-    document.querySelectorAll("#hint-modes button").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    mode = btn.dataset.hint;
-    btn.blur();
-    start(false);
-  });
+  if (practiceModeBtnEl) {
+    practiceModeBtnEl.addEventListener("click", e => {
+      e.stopPropagation();
+      if (practiceModeOpen) {
+        closePracticeModePopover();
+      } else {
+        openPracticeModePopover();
+      }
+    });
+  }
+
+  if (practiceModePopoverEl) {
+    practiceModePopoverEl.addEventListener("click", e => {
+      const btn = e.target.closest(".practice-mode-option");
+      if (!btn) return;
+      const nextMode = btn.dataset.practiceMode;
+      if (nextMode && Object.prototype.hasOwnProperty.call(PRACTICE_MODE_LABELS, nextMode)) {
+        practiceMode = nextMode;
+      }
+      closePracticeModePopover({ restoreFocus: true });
+    });
+  }
+
+  if (hintToggleEl) {
+    hintToggleEl.addEventListener("click", () => {
+      mode = mode === "dengan" ? "tanpa" : "dengan";
+      syncHintToggle();
+      hintToggleEl.blur();
+      start(false);
+    });
+  }
+
+  syncPracticeModeControls();
+  syncHintToggle();
+  syncWordCountControls();
 
   el("level-modes").addEventListener("click", e => {
     const btn = e.target.closest("button");
@@ -1347,7 +1505,18 @@
 
   document.addEventListener("click", e => {
     if (bookOpen) return;
-    if (e.target.closest("#btn-book") || e.target.closest("#collection-panel")) return;
+    if (
+      e.target.closest("#btn-practice-mode") ||
+      e.target.closest("#practice-mode-popover")
+    ) return;
+    if (practiceModeOpen) {
+      closePracticeModePopover();
+    }
+    if (
+      e.target.closest("#btn-book") ||
+      e.target.closest("#collection-panel") ||
+      e.target.closest("#word-count-input")
+    ) return;
     inputEl.focus({ preventScroll: true });
   });
 
@@ -1596,6 +1765,7 @@
   }
 
   function openBook() {
+    closePracticeModePopover();
     flushCollectionState();
     tabPressed = false;
     bookOpen = true;
@@ -1727,6 +1897,7 @@
       flushRender,
       getState: () => ({
         direction,
+        practiceMode,
         mode,
         level,
         total,
