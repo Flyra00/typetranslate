@@ -10,7 +10,6 @@
   const STORAGE_COLLECTION_KEY = "typetranslate.collection";
   const STORAGE_MEMORIZED_KEY = "typetranslate.memorized";
   const LEVEL_LABELS = { 1: "Dasar", 2: "Menengah", 3: "Akademik" };
-  const PRACTICE_MODE_LABELS = { vocab: "Kosakata" };
   const reducedMotionQuery = typeof window.matchMedia === "function"
     ? window.matchMedia("(prefers-reduced-motion: reduce)")
     : null;
@@ -33,9 +32,7 @@
   const missedEl = el("missed");
   const bookBtnEl = el("btn-book");
   const practiceModeBtnEl = el("btn-practice-mode");
-  const practiceModeLabelEl = el("practice-mode-label");
   const practiceModePopoverEl = el("practice-mode-popover");
-  const hintToggleEl = el("btn-hint-toggle");
   const countInputEl = el("word-count-input");
   const bookTriggerCountEl = el("book-trigger-count");
   const collectionBackdropEl = el("collection-backdrop");
@@ -59,7 +56,6 @@
   let words = [];
   let total = 25;
   let direction = "id-en";
-  let practiceMode = "vocab";
   let practiceModeOpen = false;
   let mode = "tanpa";
   let level = 1;
@@ -1278,18 +1274,13 @@
   }
 
   function syncPracticeModeControls() {
-    const label = PRACTICE_MODE_LABELS[practiceMode] || "Kosakata";
-    if (practiceModeLabelEl) {
-      practiceModeLabelEl.textContent = label;
-    }
     if (practiceModeBtnEl) {
-      practiceModeBtnEl.setAttribute("aria-label", `Mode latihan: ${label}`);
       practiceModeBtnEl.setAttribute("aria-expanded", String(practiceModeOpen));
     }
     if (practiceModePopoverEl) {
       practiceModePopoverEl.hidden = !practiceModeOpen;
       practiceModePopoverEl.querySelectorAll(".practice-mode-option").forEach(btn => {
-        const isActive = btn.dataset.practiceMode === practiceMode;
+        const isActive = btn.dataset.mode === mode;
         btn.classList.toggle("active", isActive);
         btn.setAttribute("aria-pressed", String(isActive));
       });
@@ -1314,13 +1305,6 @@
         practiceModeBtnEl.focus();
       }
     }
-  }
-
-  function syncHintToggle() {
-    if (!hintToggleEl) return;
-    const isWithTranslation = mode === "dengan";
-    hintToggleEl.classList.toggle("active", isWithTranslation);
-    hintToggleEl.setAttribute("aria-pressed", String(isWithTranslation));
   }
 
   function syncWordCountControls() {
@@ -1409,25 +1393,18 @@
     practiceModePopoverEl.addEventListener("click", e => {
       const btn = e.target.closest(".practice-mode-option");
       if (!btn) return;
-      const nextMode = btn.dataset.practiceMode;
-      if (nextMode && Object.prototype.hasOwnProperty.call(PRACTICE_MODE_LABELS, nextMode)) {
-        practiceMode = nextMode;
-      }
-      closePracticeModePopover({ restoreFocus: true });
-    });
-  }
-
-  if (hintToggleEl) {
-    hintToggleEl.addEventListener("click", () => {
-      mode = mode === "dengan" ? "tanpa" : "dengan";
-      syncHintToggle();
-      hintToggleEl.blur();
+      const nextMode = btn.dataset.mode;
+      if (nextMode !== "dengan" && nextMode !== "tanpa") return;
+      mode = nextMode;
+      closePracticeModePopover();
       start(false);
+      if (!bookOpen && !finished) {
+        inputEl.focus({ preventScroll: true });
+      }
     });
   }
 
   syncPracticeModeControls();
-  syncHintToggle();
   syncWordCountControls();
 
   el("level-modes").addEventListener("click", e => {
@@ -1897,7 +1874,6 @@
       flushRender,
       getState: () => ({
         direction,
-        practiceMode,
         mode,
         level,
         total,
