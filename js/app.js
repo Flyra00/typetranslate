@@ -35,6 +35,9 @@
   const closeBookBtnEl = el("btn-close-book");
   const collectionTotalEl = el("collection-total");
   const collectionMemorizedEl = el("collection-memorized");
+  const collectionPercentEl = el("collection-percent");
+  const collectionProgressEl = el("collection-progress");
+  const collectionProgressFillEl = el("collection-progress-fill");
   const collectionFilterEl = el("collection-level-filter");
   const collectionStatusFilterEl = el("collection-status-filter");
   const collectionSearchEl = el("collection-search");
@@ -1138,7 +1141,7 @@
     if (e.isComposing) return;
 
     if (bookOpen) {
-      if (e.key === "Escape" && e.target !== collectionSearchEl) {
+      if (e.key === "Escape" && e.target !== collectionSearchEl && e.target !== collectionFilterEl) {
         e.preventDefault();
         closeBook();
       }
@@ -1307,13 +1310,8 @@
     closeBook();
   });
 
-  collectionFilterEl.addEventListener("click", e => {
-    const btn = e.target.closest("button");
-    if (!btn) return;
-    collectionFilter = btn.dataset.filter || "all";
-    collectionFilterEl.querySelectorAll("button").forEach(b => {
-      b.classList.toggle("active", b === btn);
-    });
+  collectionFilterEl.addEventListener("change", () => {
+    collectionFilter = collectionFilterEl.value || "all";
     renderCollectionBook();
   });
 
@@ -1322,7 +1320,9 @@
     if (!btn) return;
     collectionStatusFilter = btn.dataset.status || "all";
     collectionStatusFilterEl.querySelectorAll("button").forEach(b => {
-      b.classList.toggle("active", b === btn);
+      const isActive = b === btn;
+      b.classList.toggle("active", isActive);
+      b.setAttribute("aria-pressed", String(isActive));
     });
     renderCollectionBook();
   });
@@ -1444,8 +1444,18 @@
     for (const id of collectionIds) {
       if (memorizedSet.has(id)) memorizedCount++;
     }
+    const percent = totalCount > 0 ? Math.round((memorizedCount / totalCount) * 100) : 0;
     collectionTotalEl.textContent = String(totalCount);
     collectionMemorizedEl.textContent = String(memorizedCount);
+    if (collectionPercentEl) {
+      collectionPercentEl.textContent = `${percent}%`;
+    }
+    if (collectionProgressEl) {
+      collectionProgressEl.setAttribute("aria-valuenow", String(percent));
+    }
+    if (collectionProgressFillEl) {
+      collectionProgressFillEl.style.width = `${percent}%`;
+    }
     bookTriggerCountEl.textContent = String(totalCount);
   }
 
