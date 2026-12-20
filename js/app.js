@@ -7,6 +7,12 @@
   const FONT_GATE_TIMEOUT_MS = 200;
   const FONT_WIDTH_DELTA_THRESHOLD = 0.05;
   const RESIZE_DEBOUNCE_MS = 100;
+  // Follower caret: redaman kritis, jadi caret tidak berhenti lalu melompat ulang tiap ketukan.
+  const CARET_SPRING_OMEGA = 65;
+  const CARET_MAX_SPEED = 1500;
+  const CARET_SETTLE_DISTANCE = 0.05;
+  const CARET_SETTLE_SPEED = 2;
+  const CARET_MAX_FRAME_DT = 0.05;
   const STORAGE_COLLECTION_KEY = "typetranslate.collection";
   const STORAGE_MEMORIZED_KEY = "typetranslate.memorized";
   const LEVEL_LABELS = { 1: "Dasar", 2: "Menengah", 3: "Akademik" };
@@ -22,6 +28,7 @@
   const inputEl = el("hidden-input");
   const statTimeEl = el("stat-time");
   const promptLabelEl = el("prompt-label");
+  const poolNoticeEl = el("pool-notice");
   const hintSynEl = el("hint-synonym");
   const gameEl = el("game");
   const resultEl = el("result");
@@ -30,9 +37,11 @@
   const resAccEl = el("res-acc");
   const resCorrectEl = el("res-correct");
   const missedEl = el("missed");
+  const retryMissedBtnEl = el("btn-retry-missed");
   const bookBtnEl = el("btn-book");
   const practiceModeBtnEl = el("btn-practice-mode");
   const practiceModePopoverEl = el("practice-mode-popover");
+  const levelModesEl = el("level-modes");
   const countInputEl = el("word-count-input");
   const bookTriggerCountEl = el("book-trigger-count");
   const collectionBackdropEl = el("collection-backdrop");
@@ -43,6 +52,8 @@
   const collectionPercentEl = el("collection-percent");
   const collectionProgressEl = el("collection-progress");
   const collectionProgressFillEl = el("collection-progress-fill");
+  const practiceUnmemorizedBtnEl = el("btn-practice-unmemorized");
+  const collectionUnmemorizedNoteEl = el("collection-unmemorized-note");
   const collectionFilterEl = el("collection-level-filter");
   const collectionStatusFilterEl = el("collection-status-filter");
   const collectionSearchEl = el("collection-search");
@@ -58,6 +69,10 @@
   let direction = "id-en";
   let practiceModeOpen = false;
   let mode = "tanpa";
+  let wordSource = "bank";
+  let sessionSource = "bank";
+  let sessionIsRetryMissed = false;
+  let sessionCountPartial = false;
   let level = 1;
   let collectionIds = [];
   let collectionSet = new Set();
@@ -104,10 +119,18 @@
   let cachedLetterHeight = 30;
   let caretVisible = false;
 
-  let caretJumpRaf1 = null;
-  let caretJumpRaf2 = null;
-  let stageRestoreRaf1 = null;
-  let stageRestoreRaf2 = null;
+  let caretAnimRaf = null;
+  let caretAnimLastTs = 0;
+  let caretAnimX = 0;
+  let caretAnimY = 0;
+  let caretAnimVX = 0;
+  let caretAnimVY = 0;
+  let caretTargetX = 0;
+  let caretTargetY = 0;
+  let caretAnimReady = false;
+  let typingRenderRaf = null;
+  let deferTypingFlush = false;
+  const pendingTypingWords = new Set();
 
   let lastTimeText = "";
 
@@ -275,22 +298,46 @@
   }
 
   function fillLetters(meta, str, clsName) {
-    const { lettersEl, letterSpans, letterStates } = meta;
-    lettersEl.textContent = "";
-    letterSpans.length = 0;
-    letterStates.length = 0;
-    const frag = document.createDocumentFragment();
-    for (let i = 0; i < str.length; i++) {
+    const { lettersEl, letterSpans, letterStates, letterChars } = meta;
+    const prevVisible = meta.visibleLen;
+    const desiredLen = str.length;
+
+    for (let i = desiredLen; i < prevVisible; i++) {
+      letterSpans[i].style.display = "none";
+    }
+
+    let frag = null;
+    for (let i = 0; i < desiredLen; i++) {
       const ch = str[i];
       const fullCls = ch === " " ? `${clsName} is-space` : clsName;
-      const span = document.createElement("span");
-      span.className = fullCls;
-      span.textContent = ch;
-      letterSpans.push(span);
-      letterStates.push(fullCls);
-      frag.appendChild(span);
+      if (i < letterSpans.length) {
+        const span = letterSpans[i];
+        if (i >= prevVisible) {
+          span.style.display = "";
+        }
+        if (letterChars[i] !== ch) {
+          span.textContent = ch;
+          letterChars[i] = ch;
+        }
+        if (letterStates[i] !== fullCls) {
+          span.className = fullCls;
+          letterStates[i] = fullCls;
+        }
+      } else {
+        const span = document.createElement("span");
+        span.className = fullCls;
+        span.textContent = ch;
+        letterSpans.push(span);
+        letterStates.push(fullCls);
+        letterChars.push(ch);
+        if (!frag) frag = document.createDocumentFragment();
+        frag.appendChild(span);
+      }
     }
-    lettersEl.appendChild(frag);
+    if (frag) {
+      lettersEl.appendChild(frag);
+    }
+    meta.visibleLen = desiredLen;
   }
 
   function syncWordWidthAndShift(idx) {
@@ -299,10 +346,10 @@
     if (!meta || !token) return;
     let diffCount = 0;
     if (mode === "dengan") {
-      diffCount = meta.letterSpans.length - token.show.length;
+      diffCount = meta.visibleLen - token.show.length;
     } else if (meta.view === "tanpa-typed") {
       const reservedChars = meta.reservedChars || token.show.length;
-      diffCount = Math.max(0, meta.letterSpans.length - reservedChars);
+      diffCount = Math.max(0, meta.visibleLen - reservedChars);
     }
     const expectedWidth = meta.baseWidth + diffCount * cachedChWidth;
     const delta = expectedWidth - meta.currentWidth;
@@ -320,7 +367,7 @@
     const token = tokens[idx];
     if (!meta || !token) return;
 
-    const { wordEl, clueEl, lettersEl, letterSpans, letterStates } = meta;
+    const { wordEl, clueEl, lettersEl, letterSpans, letterStates, letterChars } = meta;
     const isActive = idx === tIdx;
     const isDone = idx < tIdx;
     const wordTyped = isActive ? typed : (isDone ? (typedHistory[idx] || "") : "");
@@ -347,13 +394,12 @@
       }
 
       const prevTyped = meta.renderedTyped;
+      const prevVisible = meta.visibleLen;
       const extraCount = Math.min(Math.max(0, wordTyped.length - target.length), MAX_EXTRA);
       const desiredLen = target.length + extraCount;
 
-      while (letterSpans.length > desiredLen) {
-        const removed = letterSpans.pop();
-        if (removed) removed.remove();
-        letterStates.pop();
+      for (let i = desiredLen; i < prevVisible; i++) {
+        letterSpans[i].style.display = "none";
       }
 
       const prefix = commonPrefixLength(prevTyped, wordTyped);
@@ -377,21 +423,28 @@
         const ch = wordTyped[i];
         const fullCls = ch === " " ? "letter bad extra is-space" : "letter bad extra";
         if (i < letterSpans.length) {
-          if (prevTyped[i] !== ch) {
-            letterSpans[i].textContent = ch;
+          const span = letterSpans[i];
+          if (i >= prevVisible) {
+            span.style.display = "";
+          }
+          if (letterChars[i] !== ch) {
+            span.textContent = ch;
+            letterChars[i] = ch;
           }
           if (letterStates[i] !== fullCls) {
-            letterSpans[i].className = fullCls;
+            span.className = fullCls;
             letterStates[i] = fullCls;
           }
         } else {
           const span = createLetterSpan(ch, "letter bad extra");
           letterSpans.push(span);
           letterStates.push(fullCls);
+          letterChars.push(ch);
           lettersEl.appendChild(span);
         }
       }
 
+      meta.visibleLen = desiredLen;
       meta.renderedTyped = wordTyped;
 
       const hasError = isDone && wordTyped !== target;
@@ -463,25 +516,21 @@
     }
 
     if (meta.view !== "tanpa-typed") {
-      lettersEl.textContent = "";
-      letterSpans.length = 0;
-      letterStates.length = 0;
       meta.view = "tanpa-typed";
       meta.renderedTyped = "";
       meta.renderedTarget = "";
     }
 
     const target = bestMatchingTarget(token, wordTyped);
+    const prevVisible = meta.visibleLen;
     const desiredLen = Math.min(wordTyped.length, target.length + MAX_EXTRA);
 
-    while (letterSpans.length > desiredLen) {
-      const removed = letterSpans.pop();
-      if (removed) removed.remove();
-      letterStates.pop();
+    for (let i = desiredLen; i < prevVisible; i++) {
+      letterSpans[i].style.display = "none";
     }
 
     const prevTyped = meta.renderedTyped;
-    const targetChanged = target !== meta.renderedTarget;
+    const targetChanged = meta.renderedTarget === "" || target !== meta.renderedTarget;
     const start = targetChanged ? 0 : commonPrefixLength(prevTyped, wordTyped);
 
     for (let i = start; i < desiredLen; i++) {
@@ -494,26 +543,35 @@
       }
       const fullCls = ch === " " ? `${cls} is-space` : cls;
       if (i < letterSpans.length) {
-        if (prevTyped[i] !== ch) {
-          letterSpans[i].textContent = ch;
+        const span = letterSpans[i];
+        if (i >= prevVisible) {
+          span.style.display = "";
+        }
+        if (letterChars[i] !== ch) {
+          span.textContent = ch;
+          letterChars[i] = ch;
         }
         if (letterStates[i] !== fullCls) {
-          letterSpans[i].className = fullCls;
+          span.className = fullCls;
           letterStates[i] = fullCls;
         }
       } else {
         const span = createLetterSpan(ch, cls);
         letterSpans.push(span);
         letterStates.push(fullCls);
+        letterChars.push(ch);
         lettersEl.appendChild(span);
       }
     }
 
+    meta.visibleLen = desiredLen;
     meta.renderedTyped = wordTyped;
     meta.renderedTarget = target;
 
-    const ok = token.answers.includes(wordTyped);
-    const hasError = isDone && !ok;
+    let hasError = false;
+    if (isDone) {
+      hasError = !token.answers.includes(wordTyped);
+    }
     if (meta.hasError !== hasError) {
       wordEl.classList.toggle("has-error", hasError);
       meta.hasError = hasError;
@@ -667,7 +725,7 @@
     const clueSpacePx = parseFloat(wordsStyle.getPropertyValue("--clue-space")) || 18;
     const letterLineHeightPx = parseFloat(wordsStyle.getPropertyValue("--letter-line-height")) || 30;
     const sampleMeta = wordMeta[0];
-    const sampleSpan = sampleMeta && sampleMeta.letterSpans[0];
+    const sampleSpan = sampleMeta && sampleMeta.visibleLen > 0 ? sampleMeta.letterSpans[0] : null;
     if (hasLayout && sampleSpan) {
       const w0Rect = sampleMeta.wordEl.getBoundingClientRect();
       const s0Rect = sampleSpan.getBoundingClientRect();
@@ -683,27 +741,41 @@
       const wEl = meta.wordEl;
       const reservedChars = meta.reservedChars || tokens[i].show.length;
       const defaultBaseWidth = reservedChars * chWidth;
+      const visibleLen = meta.visibleLen;
       let diffCount = 0;
       if (mode === "dengan") {
-        diffCount = meta.letterSpans.length - tokens[i].show.length;
+        diffCount = visibleLen - tokens[i].show.length;
       } else if (meta.view === "tanpa-typed") {
-        diffCount = Math.max(0, meta.letterSpans.length - reservedChars);
+        diffCount = Math.max(0, visibleLen - reservedChars);
       }
       if (hasLayout) {
         const wRect = wEl.getBoundingClientRect();
         meta.wordLeft = wRect.left - wordsRect.left;
         meta.wordTop = wRect.top - wordsRect.top;
-        meta.currentWidth = wRect.width || Math.max(defaultBaseWidth, meta.letterSpans.length * chWidth);
+        meta.currentWidth = wRect.width || Math.max(defaultBaseWidth, visibleLen * chWidth);
         meta.baseWidth = meta.currentWidth - diffCount * chWidth;
-        meta.letterLefts = meta.letterSpans.map(s => s.getBoundingClientRect().left - wRect.left);
-        meta.letterRights = meta.letterSpans.map(s => s.getBoundingClientRect().right - wRect.left);
+        const lefts = new Array(visibleLen);
+        const rights = new Array(visibleLen);
+        for (let j = 0; j < visibleLen; j++) {
+          const sRect = meta.letterSpans[j].getBoundingClientRect();
+          lefts[j] = sRect.left - wRect.left;
+          rights[j] = sRect.right - wRect.left;
+        }
+        meta.letterLefts = lefts;
+        meta.letterRights = rights;
       } else {
         meta.wordLeft = wEl.offsetLeft;
         meta.wordTop = wEl.offsetTop;
-        meta.currentWidth = wEl.offsetWidth || Math.max(defaultBaseWidth, meta.letterSpans.length * chWidth);
+        meta.currentWidth = wEl.offsetWidth || Math.max(defaultBaseWidth, visibleLen * chWidth);
         meta.baseWidth = meta.currentWidth - diffCount * chWidth;
-        meta.letterLefts = meta.letterSpans.map((_, j) => j * chWidth);
-        meta.letterRights = meta.letterSpans.map((_, j) => (j + 1) * chWidth);
+        const lefts = new Array(visibleLen);
+        const rights = new Array(visibleLen);
+        for (let j = 0; j < visibleLen; j++) {
+          lefts[j] = j * chWidth;
+          rights[j] = (j + 1) * chWidth;
+        }
+        meta.letterLefts = lefts;
+        meta.letterRights = rights;
       }
     }
   }
@@ -733,6 +805,8 @@
         lettersEl,
         letterSpans: [],
         letterStates: [],
+        letterChars: [],
+        visibleLen: 0,
         letterLefts: [],
         letterRights: [],
         view: "",
@@ -777,61 +851,115 @@
     return Math.round(n * 100) / 100;
   }
 
-  function cancelCaretJumpRestore() {
-    if (caretJumpRaf1 !== null) {
-      cancelAnimationFrame(caretJumpRaf1);
-      caretJumpRaf1 = null;
+  function cancelCaretAnimation() {
+    if (caretAnimRaf !== null) {
+      if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(caretAnimRaf);
+      caretAnimRaf = null;
     }
-    if (caretJumpRaf2 !== null) {
-      cancelAnimationFrame(caretJumpRaf2);
-      caretJumpRaf2 = null;
+    caretAnimLastTs = 0;
+    caretAnimVX = 0;
+    caretAnimVY = 0;
+  }
+
+  function writeCaretTransform(x, y) {
+    const rx = round2(x);
+    const ry = round2(y);
+    if (rx !== lastWrittenCaretX || ry !== lastWrittenCaretY) {
+      lastWrittenCaretX = rx;
+      lastWrittenCaretY = ry;
+      caretEl.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
     }
   }
 
-  function scheduleCaretJumpRestore() {
-    cancelCaretJumpRestore();
-    if (typeof requestAnimationFrame !== "function") {
-      caretEl.classList.remove("is-jumping");
+  function stepCaretAnimation(ts) {
+    caretAnimRaf = null;
+    if (!caretVisible || finished) {
+      caretAnimVX = 0;
+      caretAnimVY = 0;
+      caretAnimLastTs = 0;
       return;
     }
-    caretJumpRaf1 = requestAnimationFrame(() => {
-      caretJumpRaf1 = null;
-      caretJumpRaf2 = requestAnimationFrame(() => {
-        caretJumpRaf2 = null;
-        caretEl.classList.remove("is-jumping");
-      });
-    });
-  }
 
-  function cancelStageTransitionRestore() {
-    if (stageRestoreRaf1 !== null) {
-      cancelAnimationFrame(stageRestoreRaf1);
-      stageRestoreRaf1 = null;
-    }
-    if (stageRestoreRaf2 !== null) {
-      cancelAnimationFrame(stageRestoreRaf2);
-      stageRestoreRaf2 = null;
-    }
-  }
+    const now = typeof ts === "number"
+      ? ts
+      : (typeof performance !== "undefined" ? performance.now() : Date.now());
+    let dt = caretAnimLastTs > 0 ? (now - caretAnimLastTs) / 1000 : 1 / 60;
+    caretAnimLastTs = now;
+    if (!(dt > 0)) dt = 1 / 60;
+    if (dt > CARET_MAX_FRAME_DT) dt = CARET_MAX_FRAME_DT;
 
-  function scheduleStageTransitionRestore() {
-    cancelStageTransitionRestore();
-    if (typeof requestAnimationFrame !== "function") {
-      wordsStageEl.classList.remove("no-transition");
+    const w = CARET_SPRING_OMEGA;
+    const decay = Math.exp(-w * dt);
+
+    const dx = caretAnimX - caretTargetX;
+    const bx = caretAnimVX + w * dx;
+    let nx = caretTargetX + (dx + bx * dt) * decay;
+    let nvx = (caretAnimVX - w * bx * dt) * decay;
+
+    const dy = caretAnimY - caretTargetY;
+    const by = caretAnimVY + w * dy;
+    let ny = caretTargetY + (dy + by * dt) * decay;
+    let nvy = (caretAnimVY - w * by * dt) * decay;
+
+    // Lompatan jauh (pindah kata atau sisa ruang reserved) tetap dibatasi agar tidak teleport.
+    const stepX = nx - caretAnimX;
+    const stepY = ny - caretAnimY;
+    const stepLen = Math.hypot(stepX, stepY);
+    const maxStep = CARET_MAX_SPEED * dt;
+    if (stepLen > maxStep && stepLen > 0) {
+      const k = maxStep / stepLen;
+      nx = caretAnimX + stepX * k;
+      ny = caretAnimY + stepY * k;
+      nvx = (nx - caretAnimX) / dt;
+      nvy = (ny - caretAnimY) / dt;
+    }
+
+    caretAnimX = nx;
+    caretAnimY = ny;
+    caretAnimVX = nvx;
+    caretAnimVY = nvy;
+
+    const dist = Math.hypot(caretTargetX - caretAnimX, caretTargetY - caretAnimY);
+    const speed = Math.hypot(caretAnimVX, caretAnimVY);
+    if (dist <= CARET_SETTLE_DISTANCE && speed <= CARET_SETTLE_SPEED) {
+      caretAnimX = caretTargetX;
+      caretAnimY = caretTargetY;
+      caretAnimVX = 0;
+      caretAnimVY = 0;
+      caretAnimLastTs = 0;
+      writeCaretTransform(caretTargetX, caretTargetY);
       return;
     }
-    stageRestoreRaf1 = requestAnimationFrame(() => {
-      stageRestoreRaf1 = null;
-      stageRestoreRaf2 = requestAnimationFrame(() => {
-        stageRestoreRaf2 = null;
-        wordsStageEl.classList.remove("no-transition");
-      });
-    });
+
+    writeCaretTransform(caretAnimX, caretAnimY);
+    if (typeof requestAnimationFrame === "function") {
+      caretAnimRaf = requestAnimationFrame(stepCaretAnimation);
+    } else {
+      caretAnimX = caretTargetX;
+      caretAnimY = caretTargetY;
+      caretAnimVX = 0;
+      caretAnimVY = 0;
+      caretAnimReady = true;
+      writeCaretTransform(caretTargetX, caretTargetY);
+    }
+  }
+
+  function ensureCaretAnimation() {
+    if (caretAnimRaf !== null) return;
+    if (typeof requestAnimationFrame !== "function") {
+      caretAnimX = caretTargetX;
+      caretAnimY = caretTargetY;
+      caretAnimVX = 0;
+      caretAnimVY = 0;
+      caretAnimReady = true;
+      writeCaretTransform(caretTargetX, caretTargetY);
+      return;
+    }
+    caretAnimRaf = requestAnimationFrame(stepCaretAnimation);
   }
 
   function cancelCaretMotion() {
-    cancelCaretJumpRestore();
-    cancelStageTransitionRestore();
+    cancelCaretAnimation();
   }
 
   function updateCaretAndScroll(instant = false) {
@@ -839,6 +967,7 @@
     const token = tokens[tIdx];
     if (!meta || !token || finished) {
       cancelCaretMotion();
+      caretAnimReady = false;
       if (caretVisible) {
         caretEl.style.display = "none";
         caretVisible = false;
@@ -855,92 +984,124 @@
     const scrollLine = Math.max(0, nextActiveLine - 1);
     const nextScrollY = lineTops[scrollLine] || 0;
 
-    // Hitung posisi caret sepenuhnya dari cache layout tanpa membaca offsetLeft/offsetTop.
+    // Ukur target caret dari DOM aktual setelah render, seperti Monkeytype.
+    // Cache hanya cadangan bila layout belum tersedia.
     const caretHalfW = caretWidth / 2;
-    let relX = 0;
-    if (mode === "dengan") {
-      if (typed.length < meta.letterLefts.length) {
-        relX = meta.letterLefts[typed.length];
+    let rawX = null;
+    let rawY = null;
+    const visibleLen = meta.visibleLen;
+    if (visibleLen > 0 && typeof wordsEl.getBoundingClientRect === "function") {
+      const wordsRect = wordsEl.getBoundingClientRect();
+      let span = null;
+      let useRightEdge = false;
+      if (mode === "dengan" && typed.length < visibleLen) {
+        span = meta.letterSpans[typed.length];
+      } else if (mode === "tanpa" && typed.length === 0) {
+        span = meta.letterSpans[0];
       } else {
-        const baseEnd = meta.letterRights.length > 0
-          ? meta.letterRights[meta.letterRights.length - 1]
-          : token.show.length * cachedChWidth;
-        const extraCount = Math.min(Math.max(0, typed.length - token.show.length), MAX_EXTRA);
-        relX = baseEnd + extraCount * cachedChWidth;
+        span = meta.letterSpans[visibleLen - 1];
+        useRightEdge = true;
       }
-    } else if (typed.length === 0) {
-      relX = meta.letterLefts.length > 0 ? meta.letterLefts[0] : 0;
-    } else {
-      const target = meta.renderedTyped === typed
-        ? meta.renderedTarget
-        : bestMatchingTarget(token, typed);
-      const displayedLen = Math.min(typed.length, target.length + MAX_EXTRA);
-      relX = displayedLen * cachedChWidth;
+      const spanRect = span.getBoundingClientRect();
+      if (wordsRect.width > 0 && spanRect.width > 0) {
+        rawX = (useRightEdge ? spanRect.right : spanRect.left) - wordsRect.left;
+        rawY = spanRect.top - wordsRect.top + (spanRect.height - caretHeight) / 2;
+      }
     }
-
-    const rawX = meta.wordLeft + relX;
-    const rawY = meta.wordTop + cachedLetterTop + (cachedLetterHeight - caretHeight) / 2;
-    const caretWordX = round2(rawX - caretHalfW);
-    const caretWordY = round2(rawY);
+    if (rawX === null || rawY === null) {
+      let relX = 0;
+      if (mode === "dengan") {
+        if (typed.length < meta.letterLefts.length) {
+          relX = meta.letterLefts[typed.length];
+        } else {
+          const baseEnd = meta.letterRights.length > 0
+            ? meta.letterRights[meta.letterRights.length - 1]
+            : token.show.length * cachedChWidth;
+          const extraCount = Math.min(Math.max(0, typed.length - token.show.length), MAX_EXTRA);
+          relX = baseEnd + extraCount * cachedChWidth;
+        }
+      } else if (typed.length === 0) {
+        relX = meta.letterLefts.length > 0 ? meta.letterLefts[0] : 0;
+      } else {
+        const target = meta.renderedTyped === typed
+          ? meta.renderedTarget
+          : bestMatchingTarget(token, typed);
+        const displayedLen = Math.min(typed.length, target.length + MAX_EXTRA);
+        relX = displayedLen * cachedChWidth;
+      }
+      rawX = meta.wordLeft + relX;
+      rawY = meta.wordTop + cachedLetterTop + (cachedLetterHeight - caretHeight) / 2;
+    }
+    const nextCaretX = round2(rawX - caretHalfW);
+    const nextCaretY = round2(rawY);
     const scrollPx = round2(nextScrollY);
 
     const reduced = prefersReducedMotion();
-    const snapAll = instant || reduced;
-    const lineChanged = !snapAll && activeLine !== -1 && nextActiveLine !== activeLine;
-
-    if (snapAll) {
-      cancelCaretMotion();
-      wordsStageEl.classList.add("no-transition");
-      caretEl.classList.add("is-jumping");
-      if (!reduced) {
-        scheduleStageTransitionRestore();
-        scheduleCaretJumpRestore();
-      }
-    } else {
-      if (scrollPx !== lastWrittenScrollY) {
-        cancelStageTransitionRestore();
-        wordsStageEl.classList.remove("no-transition");
-      }
-
-      if (lineChanged) {
-        caretEl.classList.add("is-jumping");
-        scheduleCaretJumpRestore();
-      } else if (caretJumpRaf1 === null && caretJumpRaf2 === null) {
-        caretEl.classList.remove("is-jumping");
-      }
-    }
+    const lineChanged = activeLine !== -1 && nextActiveLine !== activeLine;
+    const snapAll = instant || reduced || lineChanged || !caretAnimReady;
 
     if (scrollPx !== lastWrittenScrollY) {
       lastWrittenScrollY = scrollPx;
       wordsStageEl.style.transform = `translate3d(0, ${-scrollPx}px, 0)`;
     }
 
-    if (caretWordX !== lastWrittenCaretX || caretWordY !== lastWrittenCaretY) {
-      lastWrittenCaretX = caretWordX;
-      lastWrittenCaretY = caretWordY;
-      caretEl.style.transform = `translate3d(${caretWordX}px, ${caretWordY}px, 0)`;
+    caretTargetX = nextCaretX;
+    caretTargetY = nextCaretY;
+
+    if (snapAll) {
+      cancelCaretAnimation();
+      caretAnimX = caretTargetX;
+      caretAnimY = caretTargetY;
+      caretAnimVX = 0;
+      caretAnimVY = 0;
+      caretAnimReady = true;
+      writeCaretTransform(caretTargetX, caretTargetY);
+    } else {
+      ensureCaretAnimation();
     }
 
     currentScrollY = nextScrollY;
     if (nextActiveLine !== activeLine || instant) {
       activeLine = nextActiveLine;
-      wordsEl.dataset.line = String(activeLine);
     }
 
-    lastCaretX = caretWordX;
-    lastCaretY = caretWordY;
+    lastCaretX = nextCaretX;
+    lastCaretY = nextCaretY;
+  }
+
+  function cancelTypingRender() {
+    if (typingRenderRaf !== null) {
+      cancelAnimationFrame(typingRenderRaf);
+      typingRenderRaf = null;
+    }
+    pendingTypingWords.clear();
+  }
+
+  function flushRender() {
+    if (typingRenderRaf !== null) {
+      cancelAnimationFrame(typingRenderRaf);
+      typingRenderRaf = null;
+    }
+    if (pendingTypingWords.size === 0) return;
+    const wordIndices = Array.from(pendingTypingWords);
+    pendingTypingWords.clear();
+    for (let i = 0; i < wordIndices.length; i++) {
+      renderWord(wordIndices[i]);
+    }
+    updateCaretAndScroll(false);
   }
 
   function renderTypingSync(wordIndices) {
     if (wordIndices) {
       for (let i = 0; i < wordIndices.length; i++) {
-        renderWord(wordIndices[i]);
+        pendingTypingWords.add(wordIndices[i]);
       }
     }
-    updateCaretAndScroll(false);
+    if (deferTypingFlush) {
+      return;
+    }
+    flushRender();
   }
-
-  function flushRender() {}
 
   function ensureTimer() {
     if (startedAt !== null) return;
@@ -962,6 +1123,7 @@
   }
 
   function finish() {
+    cancelTypingRender();
     finished = true;
     flushCollectionState();
     cancelCaretMotion();
@@ -997,6 +1159,12 @@
           })
           .join("<br>")
       : "Sempurna, semua kata benar.";
+
+    if (retryMissedBtnEl) {
+      const missedCount = missed.length;
+      retryMissedBtnEl.hidden = missedCount === 0;
+      retryMissedBtnEl.textContent = `Ulangi yang Salah (${missedCount})`;
+    }
 
     gameEl.style.display = "none";
     resultEl.style.display = "block";
@@ -1040,14 +1208,19 @@
     }
   }
 
-  function start(reuseQueue = false) {
+  function start(reuseQueue = false, customQueue = null) {
+    cancelTypingRender();
     initialStartDone = true;
     if (resizeTimerId !== null) {
       clearTimeout(resizeTimerId);
       resizeTimerId = null;
     }
     flushCollectionState();
-    if (!words.length) {
+
+    const hasCustomQueue = Array.isArray(customQueue) && customQueue.length > 0;
+    const isReusingExisting = !hasCustomQueue && reuseQueue && queue.length > 0;
+
+    if (!hasCustomQueue && !isReusingExisting && !words.length) {
       cancelCaretMotion();
       stopTimer();
       queue = [];
@@ -1063,12 +1236,15 @@
       typed = "";
       startedAt = null;
       finished = false;
+      sessionIsRetryMissed = false;
+      sessionSource = wordSource;
       lastTimeText = "0:00";
       statTimeEl.textContent = "0:00";
       gameEl.style.display = "block";
       resultEl.style.display = "none";
       inputEl.value = "";
       updatePromptLabel();
+      updatePoolNotice();
       if (caretVisible) {
         caretEl.style.display = "none";
         caretVisible = false;
@@ -1077,12 +1253,26 @@
       lastWrittenScrollY = 0;
       wordsStageEl.classList.add("no-transition");
       wordsStageEl.style.transform = "translate3d(0, 0, 0)";
-      const levelName = LEVEL_LABELS[level] || "";
-      wordsEl.innerHTML = `<div class="pool-empty">Semua kosakata pada tingkat ${escapeHtml(levelName)} telah ditandai hafal. Lepas centang di Buku Koleksi untuk memunculkannya kembali.</div>`;
+      if (wordSource === "unmemorized") {
+        const emptyText = collectionIds.length === 0
+          ? "Buku Koleksi masih kosong. Selesaikan kata pada sesi tes dari Semua Bank untuk mencatatnya ke dalam koleksi."
+          : "Semua kata di Buku Koleksi sudah ditandai hafal. Lepas centang di Buku Koleksi untuk melatihnya kembali.";
+        wordsEl.innerHTML = `<div class="pool-empty"><p>${escapeHtml(emptyText)}</p><button type="button" class="pool-empty-action" data-action="switch-to-bank">Kembali ke Semua Bank</button></div>`;
+      } else {
+        const levelName = LEVEL_LABELS[level] || "";
+        wordsEl.innerHTML = `<div class="pool-empty">Semua kosakata pada tingkat ${escapeHtml(levelName)} telah ditandai hafal. Lepas centang di Buku Koleksi untuk memunculkannya kembali.</div>`;
+      }
       return;
     }
+
     cancelCaretMotion();
-    if (!reuseQueue || queue.length === 0) {
+    if (hasCustomQueue) {
+      sessionIsRetryMissed = true;
+      sessionSource = wordSource;
+      queue = shuffle(customQueue);
+    } else if (!isReusingExisting) {
+      sessionIsRetryMissed = false;
+      sessionSource = wordSource;
       queue = shuffle(words).slice(0, Math.min(total, words.length));
     }
 
@@ -1102,6 +1292,7 @@
     lastWrittenCaretX = NaN;
     lastWrittenCaretY = NaN;
     lastWrittenScrollY = NaN;
+    caretAnimReady = false;
     lastCaretX = 0;
     lastCaretY = 0;
 
@@ -1113,6 +1304,7 @@
     inputEl.value = "";
 
     updatePromptLabel();
+    updatePoolNotice();
     renderAllWords();
     updateCaretAndScroll(true);
     caretEl.classList.add("blink");
@@ -1125,8 +1317,8 @@
     if (ch === " ") {
       if (typed.length === 0) return;
       ensureTimer();
-      pauseBlink();
       if (shouldInsertSpace(tokens[tIdx], typed)) {
+        pauseBlink();
         typed += " ";
         renderTypingSync([tIdx]);
       } else {
@@ -1259,9 +1451,15 @@
     const val = inputEl.value;
     inputEl.value = "";
     if (!val || finished || bookOpen || practiceModeOpen) return;
-    for (const ch of val) {
-      if (finished || bookOpen || practiceModeOpen) break;
-      handleChar(ch);
+    deferTypingFlush = true;
+    try {
+      for (const ch of val) {
+        if (finished || bookOpen || practiceModeOpen) break;
+        handleChar(ch);
+      }
+    } finally {
+      deferTypingFlush = false;
+      flushRender();
     }
   });
 
@@ -1279,11 +1477,74 @@
     }
     if (practiceModePopoverEl) {
       practiceModePopoverEl.hidden = !practiceModeOpen;
-      practiceModePopoverEl.querySelectorAll(".practice-mode-option").forEach(btn => {
+      practiceModePopoverEl.querySelectorAll(".practice-mode-option[data-mode]").forEach(btn => {
         const isActive = btn.dataset.mode === mode;
         btn.classList.toggle("active", isActive);
         btn.setAttribute("aria-pressed", String(isActive));
       });
+      practiceModePopoverEl.querySelectorAll(".practice-mode-option[data-source]").forEach(btn => {
+        const isActive = btn.dataset.source === wordSource;
+        btn.classList.toggle("active", isActive);
+        btn.setAttribute("aria-pressed", String(isActive));
+      });
+    }
+  }
+
+  function syncLevelControls() {
+    if (!levelModesEl) return;
+    const disabled = wordSource === "unmemorized";
+    levelModesEl.classList.toggle("is-disabled", disabled);
+    levelModesEl.setAttribute("aria-disabled", String(disabled));
+    levelModesEl.querySelectorAll("button").forEach(btn => {
+      const btnLevel = parseInt(btn.dataset.level, 10);
+      btn.classList.toggle("active", btnLevel === level);
+      btn.disabled = disabled;
+      if (disabled) {
+        btn.title = "Tidak menyaring saat sumber Belum Hafal aktif (lintas semua tingkat).";
+      } else {
+        btn.removeAttribute("title");
+      }
+    });
+  }
+
+  function updatePoolNotice() {
+    if (!poolNoticeEl) return;
+    if (queue.length === 0) {
+      poolNoticeEl.textContent = "";
+      poolNoticeEl.hidden = true;
+      sessionCountPartial = false;
+      syncWordCountControls();
+      return;
+    }
+    if (sessionIsRetryMissed) {
+      poolNoticeEl.textContent = `Mengulang ${queue.length} kata salah dari sesi sebelumnya.`;
+      poolNoticeEl.hidden = false;
+      sessionCountPartial = true;
+      syncWordCountControls();
+      return;
+    }
+    if (queue.length < total) {
+      poolNoticeEl.textContent = sessionSource === "unmemorized"
+        ? `Menampilkan ${queue.length} kata belum hafal.`
+        : `Menampilkan ${queue.length} kata yang tersedia.`;
+      poolNoticeEl.hidden = false;
+      sessionCountPartial = true;
+      syncWordCountControls();
+      return;
+    }
+    poolNoticeEl.textContent = "";
+    poolNoticeEl.hidden = true;
+    sessionCountPartial = false;
+    syncWordCountControls();
+  }
+
+  function setWordSource(nextSource, { startTest = true } = {}) {
+    wordSource = nextSource === "unmemorized" ? "unmemorized" : "bank";
+    syncPracticeModeControls();
+    syncLevelControls();
+    applyLevelFilter();
+    if (startTest) {
+      start(false);
     }
   }
 
@@ -1310,7 +1571,9 @@
   function syncWordCountControls() {
     document.querySelectorAll("#modes button").forEach(b => {
       const count = parseInt(b.dataset.count, 10);
-      b.classList.toggle("active", count === total);
+      const isActive = count === total;
+      b.classList.toggle("active", isActive);
+      b.classList.toggle("is-partial", isActive && sessionCountPartial);
     });
     if (countInputEl) {
       countInputEl.value = String(total);
@@ -1391,31 +1654,50 @@
 
   if (practiceModePopoverEl) {
     practiceModePopoverEl.addEventListener("click", e => {
-      const btn = e.target.closest(".practice-mode-option");
-      if (!btn) return;
-      const nextMode = btn.dataset.mode;
-      if (nextMode !== "dengan" && nextMode !== "tanpa") return;
-      mode = nextMode;
-      closePracticeModePopover();
-      start(false);
-      if (!bookOpen && !finished) {
-        inputEl.focus({ preventScroll: true });
+      const modeBtn = e.target.closest(".practice-mode-option[data-mode]");
+      if (modeBtn) {
+        const nextMode = modeBtn.dataset.mode;
+        if (nextMode !== "dengan" && nextMode !== "tanpa") return;
+        mode = nextMode;
+        closePracticeModePopover();
+        start(false);
+        if (!bookOpen && !finished) {
+          inputEl.focus({ preventScroll: true });
+        }
+        return;
+      }
+      const sourceBtn = e.target.closest(".practice-mode-option[data-source]");
+      if (sourceBtn) {
+        const nextSource = sourceBtn.dataset.source;
+        if (nextSource !== "bank" && nextSource !== "unmemorized") return;
+        closePracticeModePopover();
+        setWordSource(nextSource, { startTest: true });
+        if (!bookOpen && !finished) {
+          inputEl.focus({ preventScroll: true });
+        }
       }
     });
   }
 
   syncPracticeModeControls();
+  syncLevelControls();
   syncWordCountControls();
 
-  el("level-modes").addEventListener("click", e => {
+  levelModesEl.addEventListener("click", e => {
     const btn = e.target.closest("button");
-    if (!btn) return;
-    document.querySelectorAll("#level-modes button").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
+    if (!btn || wordSource === "unmemorized" || btn.disabled) return;
     level = parseInt(btn.dataset.level, 10) || 1;
+    syncLevelControls();
     btn.blur();
     applyLevelFilter();
     start(false);
+  });
+
+  wordsEl.addEventListener("click", e => {
+    const switchBtn = e.target.closest('[data-action="switch-to-bank"]');
+    if (!switchBtn) return;
+    switchBtn.blur();
+    setWordSource("bank", { startTest: true });
   });
 
   el("btn-repeat").addEventListener("click", e => {
@@ -1423,10 +1705,27 @@
     start(true);
   });
 
+  if (retryMissedBtnEl) {
+    retryMissedBtnEl.addEventListener("click", e => {
+      e.currentTarget.blur();
+      if (!missed.length) return;
+      start(false, [...missed]);
+    });
+  }
+
   el("btn-next").addEventListener("click", e => {
     e.currentTarget.blur();
     start(false);
   });
+
+  if (practiceUnmemorizedBtnEl) {
+    practiceUnmemorizedBtnEl.addEventListener("click", () => {
+      const unmemorizedCount = getUnmemorizedCollectionWords().length;
+      if (unmemorizedCount === 0) return;
+      closeBook({ skipAutoStart: true });
+      setWordSource("unmemorized", { startTest: true });
+    });
+  }
 
   bookBtnEl.addEventListener("click", e => {
     e.stopPropagation();
@@ -1500,6 +1799,8 @@
   function handleResize() {
     resizeTimerId = null;
     if (!finished && tokens[tIdx]) {
+      cancelTypingRender();
+      renderWord(tIdx);
       layoutLines();
       updateCaretAndScroll(true);
     }
@@ -1587,8 +1888,13 @@
   function updateCollectionSummary() {
     const totalCount = collectionIds.length;
     let memorizedCount = 0;
+    let unmemorizedCount = 0;
     for (const id of collectionIds) {
-      if (memorizedSet.has(id)) memorizedCount++;
+      if (memorizedSet.has(id)) {
+        memorizedCount++;
+      } else if (vocabById.has(id)) {
+        unmemorizedCount++;
+      }
     }
     const percent = totalCount > 0 ? Math.round((memorizedCount / totalCount) * 100) : 0;
     collectionTotalEl.textContent = String(totalCount);
@@ -1601,6 +1907,21 @@
     }
     if (collectionProgressFillEl) {
       collectionProgressFillEl.style.width = `${percent}%`;
+    }
+    if (practiceUnmemorizedBtnEl) {
+      practiceUnmemorizedBtnEl.textContent = `Latih Belum Hafal (${unmemorizedCount})`;
+      practiceUnmemorizedBtnEl.disabled = unmemorizedCount === 0;
+    }
+    if (collectionUnmemorizedNoteEl) {
+      if (unmemorizedCount === 0) {
+        collectionUnmemorizedNoteEl.textContent = totalCount === 0
+          ? "Belum ada kata di koleksi."
+          : "Semua kata koleksi sudah hafal.";
+        collectionUnmemorizedNoteEl.hidden = false;
+      } else {
+        collectionUnmemorizedNoteEl.textContent = "";
+        collectionUnmemorizedNoteEl.hidden = true;
+      }
     }
     bookTriggerCountEl.textContent = String(totalCount);
   }
@@ -1753,12 +2074,13 @@
     closeBookBtnEl.focus();
   }
 
-  function closeBook() {
+  function closeBook({ skipAutoStart = false } = {}) {
     if (!bookOpen) return;
     bookOpen = false;
     collectionBackdropEl.hidden = true;
     collectionPanelEl.hidden = true;
     bookBtnEl.setAttribute("aria-expanded", "false");
+    if (skipAutoStart) return;
     if (queue.length === 0 && !finished && words.length > 0) {
       start(false);
     } else if (!finished) {
@@ -1768,7 +2090,21 @@
     }
   }
 
+  function getUnmemorizedCollectionWords() {
+    const result = [];
+    for (const id of collectionIds) {
+      if (memorizedSet.has(id)) continue;
+      const word = vocabById.get(id);
+      if (word) result.push(word);
+    }
+    return result;
+  }
+
   function applyLevelFilter() {
+    if (wordSource === "unmemorized") {
+      words = getUnmemorizedCollectionWords();
+      return;
+    }
     words = allWords.filter(w => w.level === level && !memorizedSet.has(w.id));
   }
 
@@ -1832,6 +2168,8 @@
     }
     loadCollectionState();
     applyLevelFilter();
+    syncPracticeModeControls();
+    syncLevelControls();
     if (fontGatePromise) {
       fontGatePromise.then(() => {
         if (!initialStartDone) {
@@ -1875,16 +2213,24 @@
       getState: () => ({
         direction,
         mode,
+        wordSource,
+        sessionSource,
+        sessionIsRetryMissed,
+        sessionCountPartial,
         level,
         total,
         wordsCount: words.length,
         allWordsCount: allWords.length,
+        unmemorizedCount: getUnmemorizedCollectionWords().length,
+        poolNoticeText: poolNoticeEl ? poolNoticeEl.textContent : "",
+        poolNoticeHidden: poolNoticeEl ? poolNoticeEl.hidden : true,
         tIdx,
         typed,
         finished,
         correctWords,
         correctChars,
         totalChars,
+        missedIds: missed.map(w => w.id),
         startedAt,
         activeLine,
         scrollY: currentScrollY,
