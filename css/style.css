@@ -536,6 +536,7 @@ main {
   position: relative;
   transform: translate3d(0, 0, 0);
   transition: none;
+  will-change: transform;
 }
 
 #words-stage.no-transition {
@@ -544,13 +545,16 @@ main {
 
 #words {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  row-gap: var(--row-gap);
   font-size: var(--word-size);
 }
 
+/* Hanya jendela baris di sekitar token aktif yang ada di DOM. Posisi tiap
+   baris absolut dari cache layout, jadi membuang baris lama tidak mengubah
+   pitch, scroll, atau target caret. */
 .line {
+  position: absolute;
+  left: 0;
+  right: 0;
   display: flex;
   flex-wrap: nowrap;
   align-items: flex-start;
@@ -1503,10 +1507,13 @@ main {
   background: rgba(var(--border-rgb), 0.18);
 }
 .race-bar {
-  width: 0;
+  width: 100%;
   height: 100%;
   border-radius: inherit;
-  transition: width 180ms ease-out;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: none;
+  will-change: transform;
 }
 .race-bar-mine { background: var(--main); }
 .race-bar-opponent { background: var(--level-3); }
