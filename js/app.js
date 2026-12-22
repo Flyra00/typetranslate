@@ -149,7 +149,7 @@
   let caretTargetX = 0;
   let caretTargetY = 0;
   let caretAnimReady = false;
-  let caretMode = "spring";
+  let caretMode = "tween100";
   let caretTweenFromX = 0;
   let caretTweenFromY = 0;
   let caretTweenStartTs = 0;
@@ -1081,8 +1081,8 @@
   }
 
   // Pilihan model caret hanya lewat query URL saat muat halaman:
-  // ?caret=spring (default) | tween85 | tween100 | tween150.
-  // Nilai lain jatuh ke spring. Tidak ada UI terlihat untuk A/B ini.
+  // ?caret=spring | tween85 | tween100 (default) | tween150.
+  // Nilai lain jatuh ke tween100. Tidak ada UI terlihat untuk A/B ini.
   function setCaretMode(nextMode) {
     if (
       nextMode !== "spring" &&
@@ -1773,7 +1773,10 @@
   }
 
   function finishComposition(text) {
-    const finalText = normalizeInputText(text || compositionText);
+    // data kosong berarti komposisi dibatalkan: jangan commit preview.
+    // Bila browser mengirim teks final lewat input insertFromComposition
+    // setelahnya, handler input yang memprosesnya sekali.
+    const finalText = normalizeInputText(text == null ? compositionText : text);
     const base = compositionBaseTyped;
     composingInput = false;
     compositionText = "";
@@ -2090,7 +2093,7 @@
       composingInput = true;
       compositionBaseTyped = typed;
     }
-    finishComposition(e.data || compositionText);
+    finishComposition(typeof e.data === "string" ? e.data : compositionText);
   });
 
   for (const eventName of ["paste", "drop", "cut", "copy", "selectstart"]) {
@@ -3032,7 +3035,6 @@
       start(false);
     }
   }
-
 
   if (Array.isArray(window.VOCAB)) {
     loadVocab(window.VOCAB);
