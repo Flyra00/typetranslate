@@ -68,7 +68,7 @@
   let total = 25;
   let direction = "id-en";
   let practiceModeOpen = false;
-  let mode = "tanpa";
+  let mode = "dengan";
   let wordSource = "bank";
   let sessionSource = "bank";
   let sessionIsRetryMissed = false;
