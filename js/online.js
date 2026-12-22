@@ -85,14 +85,275 @@
     }
     var correctChars = num("correctChars");
     var totalChars = Math.max(correctChars, num("totalChars"));
+    var displayScore = Math.max(
+      correctChars,
+      Math.min(num("displayScore") || correctChars, correctChars + 64)
+    );
     return {
       score: correctChars,
+      displayScore: displayScore,
       correctChars: correctChars,
       totalChars: totalChars,
       correctWords: num("correctWords"),
       completedWords: num("completedWords"),
       accuracy: totalChars > 0 ? correctChars / totalChars : 0,
       wpm: Math.max(0, Math.round(Number(value.wpm) || 0))
+    };
+  }
+
+  function createProgressAnimator(options) {
+    var opts = options || {};
+    var ownTauMs = Number(opts.ownTauMs) > 0 ? Number(opts.ownTauMs) : 55;
+    var opponentTauMs = Number(opts.opponentTauMs) > 0 ? Number(opts.opponentTauMs) : 150;
+    if (Number(opts.tauMs) > 0) {
+      ownTauMs = Number(opts.tauMs);
+      opponentTauMs = Number(opts.tauMs);
+    }
+    var reducedMotion = Boolean(opts.reducedMotion);
+    var ownTarget = 0;
+    var opponentTarget = 0;
+    var ownVisual = 0;
+    var opponentVisual = 0;
+    var lastTs = null;
+
+    function scaleForDuration(durationSec) {
+      if (Number(opts.scaleChars) > 0) return Number(opts.scaleChars);
+      var seconds = Number(durationSec);
+      if (!Number.isFinite(seconds) || seconds <= 0) seconds = 60;
+      // K adalah konstanta skala, bukan garis finis: 30 dtk -> 40,
+      // 60 dtk -> 75, 90 dtk -> 110 huruf.
+      return Math.min(110, Math.max(40, seconds * 1.25));
+    }
+
+    var scaleChars = scaleForDuration(opts.durationSec);
+
+    function ratio(score) {
+      var value = Math.max(0, Number(score) || 0);
+      // Skala absolut asimtotik: ratio = skor / (skor + K).
+      // Monoton untuk tiap pemain, pemimpin selalu lebih panjang, bar
+      // tidak mundur karena skor lawan, dan tidak pernah mencapai 1
+      // pada skor berhingga. Penyebut visual (skorVisual + K) ikut
+      // terinterpolasi karena skorVisual diinterpolasi.
+      return value / (value + scaleChars);
+    }
+
+    function state() {
+      return {
+        ownScore: ownVisual,
+        opponentScore: opponentVisual,
+        ownTarget: ownTarget,
+        opponentTarget: opponentTarget,
+        scaleChars: scaleChars,
+        denominator: scaleChars,
+        ownDenominator: ownVisual + scaleChars,
+        opponentDenominator: opponentVisual + scaleChars,
+        ownRatio: ratio(ownVisual),
+        opponentRatio: ratio(opponentVisual)
+      };
+    }
+
+    function snapToTargets() {
+      ownVisual = ownTarget;
+      opponentVisual = opponentTarget;
+      return state();
+    }
+
+    function isSettled() {
+      return Math.abs(ownTarget - ownVisual) < 0.001 &&
+        Math.abs(opponentTarget - opponentVisual) < 0.001;
+    }
+
+    return {
+      reset: function (ownScore, opponentScore, durationSec) {
+        if (durationSec !== undefined) scaleChars = scaleForDuration(durationSec);
+        ownTarget = Math.max(0, Number(ownScore) || 0);
+        opponentTarget = Math.max(0, Number(opponentScore) || 0);
+        ownVisual = ownTarget;
+        opponentVisual = opponentTarget;
+        lastTs = null;
+        return state();
+      },
+      setDuration: function (durationSec) {
+        scaleChars = scaleForDuration(durationSec);
+        return state();
+      },
+      setTargets: function (ownScore, opponentScore) {
+        ownTarget = Math.max(0, Number(ownScore) || 0);
+        opponentTarget = Math.max(0, Number(opponentScore) || 0);
+        if (reducedMotion) snapToTargets();
+        return state();
+      },
+      snapToTargets: snapToTargets,
+      isSettled: isSettled,
+      frame: function (ts) {
+        var now = Number(ts);
+        if (!Number.isFinite(now)) now = Date.now();
+        if (reducedMotion) {
+          lastTs = now;
+          return snapToTargets();
+        }
+        if (lastTs === null) {
+          lastTs = now;
+          return state();
+        }
+        var dt = Math.min(100, Math.max(0, now - lastTs));
+        lastTs = now;
+        if (dt > 0) {
+          var ownAlpha = 1 - Math.exp(-dt / ownTauMs);
+          var opponentAlpha = 1 - Math.exp(-dt / opponentTauMs);
+          ownVisual += (ownTarget - ownVisual) * ownAlpha;
+          opponentVisual += (opponentTarget - opponentVisual) * opponentAlpha;
+          if (Math.abs(ownTarget - ownVisual) < 0.001) ownVisual = ownTarget;
+          if (Math.abs(opponentTarget - opponentVisual) < 0.001) {
+            opponentVisual = opponentTarget;
+          }
+        }
+        return state();
+      },
+      getState: state
+    };
+  }
+
+  function createHudScheduler(options) {
+    var opts = options || {};
+    var nowFn = typeof opts.now === "function" ? opts.now : function () { return Date.now(); };
+    var rafFn = typeof opts.requestAnimationFrame === "function"
+      ? opts.requestAnimationFrame
+      : (typeof requestAnimationFrame === "function" ? requestAnimationFrame : null);
+    var cancelRafFn = typeof opts.cancelAnimationFrame === "function"
+      ? opts.cancelAnimationFrame
+      : (typeof cancelAnimationFrame === "function" ? cancelAnimationFrame : null);
+    var setTimer = typeof opts.setTimeout === "function" ? opts.setTimeout : setTimeout;
+    var clearTimer = typeof opts.clearTimeout === "function" ? opts.clearTimeout : clearTimeout;
+    var onFrame = typeof opts.onFrame === "function" ? opts.onFrame : function () {};
+    var getTimes = typeof opts.getTimes === "function" ? opts.getTimes : function () { return {}; };
+    var isBarSettled = typeof opts.isBarSettled === "function"
+      ? opts.isBarSettled
+      : function () { return true; };
+    var defaultGraceMs = Number(opts.graceMs) >= 0 ? Number(opts.graceMs) : RESULT_GRACE_MS;
+
+    var active = false;
+    var rafId = null;
+    var timerId = null;
+    var frameCount = 0;
+    var rafCount = 0;
+    var timeoutCount = 0;
+
+    function times() {
+      var value = getTimes() || {};
+      return {
+        startsAt: Number(value.startsAt) || 0,
+        endsAt: Number(value.endsAt) || 0,
+        graceMs: Number(value.graceMs) >= 0 ? Number(value.graceMs) : defaultGraceMs
+      };
+    }
+
+    function stopAt() {
+      var t = times();
+      return t.endsAt > 0 ? t.endsAt + t.graceMs : Infinity;
+    }
+
+    function nextBoundary(nowMs) {
+      var t = times();
+      if (!t.endsAt) return nowMs + 1000;
+      if (nowMs < t.startsAt) {
+        var countdownSeconds = Math.ceil((t.startsAt - nowMs) / 1000);
+        return t.startsAt - Math.max(0, countdownSeconds - 1) * 1000;
+      }
+      if (nowMs < t.endsAt) {
+        var remainingSeconds = Math.ceil((t.endsAt - nowMs) / 1000);
+        return t.endsAt - Math.max(0, remainingSeconds - 1) * 1000;
+      }
+      return t.endsAt + t.graceMs;
+    }
+
+    function cancelPending() {
+      if (rafId !== null && cancelRafFn) cancelRafFn(rafId);
+      if (timerId !== null) clearTimer(timerId);
+      rafId = null;
+      timerId = null;
+    }
+
+    function stop() {
+      active = false;
+      cancelPending();
+    }
+
+    function runFrame() {
+      rafId = null;
+      timerId = null;
+      if (!active) return;
+      var nowMs = nowFn();
+      if (nowMs >= stopAt()) {
+        stop();
+        return;
+      }
+      frameCount++;
+      onFrame(nowMs);
+      schedule();
+    }
+
+    function requestFrame() {
+      if (rafFn) {
+        rafCount++;
+        rafId = rafFn(runFrame);
+      } else {
+        timeoutCount++;
+        timerId = setTimer(runFrame, 16);
+      }
+    }
+
+    function schedule() {
+      if (!active || rafId !== null || timerId !== null) return;
+      var nowMs = nowFn();
+      if (nowMs >= stopAt()) {
+        stop();
+        return;
+      }
+      if (!isBarSettled()) {
+        requestFrame();
+        return;
+      }
+      var delay = Math.max(0, nextBoundary(nowMs) - nowMs);
+      timeoutCount++;
+      timerId = setTimer(runFrame, delay);
+    }
+
+    return {
+      start: function () {
+        stop();
+        active = true;
+        schedule();
+        return active;
+      },
+      wake: function (force) {
+        if (!active) return false;
+        var nowMs = nowFn();
+        if (nowMs >= stopAt()) {
+          stop();
+          return false;
+        }
+        if (rafId !== null) return true;
+        if (timerId !== null) {
+          if (!force && isBarSettled()) return true;
+          clearTimer(timerId);
+          timerId = null;
+        }
+        requestFrame();
+        return true;
+      },
+      stop: stop,
+      isRunning: function () { return active; },
+      getState: function () {
+        return {
+          active: active,
+          rafPending: rafId !== null,
+          timerPending: timerId !== null,
+          frameCount: frameCount,
+          rafCount: rafCount,
+          timeoutCount: timeoutCount
+        };
+      }
     };
   }
 
@@ -872,6 +1133,8 @@
     create: createOnline,
     sanitizeSettings: sanitizeSettings,
     sanitizeStats: sanitizeStats,
+    createProgressAnimator: createProgressAnimator,
+    createHudScheduler: createHudScheduler,
     compareStats: compareStats,
     peerOptions: peerOptions
   };
@@ -907,8 +1170,26 @@
   var opponentStats = sanitizeStats(null);
   var raceEndsAtLocal = 0;
   var raceStartsAtLocal = 0;
-  var hudTimer = null;
   var lastJoinCode = "";
+  var progressAnimator = createProgressAnimator({
+    reducedMotion: Boolean(
+      global.matchMedia && global.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+  });
+  var hudTextCache = {};
+  var lastBarTransform = { mine: "", opponent: "" };
+  var hudScheduler = createHudScheduler({
+    graceMs: RESULT_GRACE_MS,
+    getTimes: function () {
+      return {
+        startsAt: raceStartsAtLocal,
+        endsAt: raceEndsAtLocal,
+        graceMs: RESULT_GRACE_MS
+      };
+    },
+    isBarSettled: function () { return progressAnimator.isSettled(); },
+    onFrame: function (nowMs) { handleHudFrame(nowMs); }
+  });
 
   var online = createOnline({
     settings: app.getSoloSettings(),
@@ -987,34 +1268,82 @@
     els["btn-multiplayer"].classList.toggle("is-active-room", inRoom);
   }
 
+  function setHudText(id, text) {
+    if (hudTextCache[id] === text) return;
+    hudTextCache[id] = text;
+    els[id].textContent = text;
+  }
+
+  function writeBarTransforms(state) {
+    var mine = "scaleX(" + state.ownRatio.toFixed(5) + ")";
+    var opponent = "scaleX(" + state.opponentRatio.toFixed(5) + ")";
+    if (lastBarTransform.mine !== mine) {
+      lastBarTransform.mine = mine;
+      els["race-my-bar"].style.transform = mine;
+    }
+    if (lastBarTransform.opponent !== opponent) {
+      lastBarTransform.opponent = opponent;
+      els["race-opponent-bar"].style.transform = opponent;
+    }
+  }
+
   function renderBars() {
-    var maxScore = Math.max(1, ownStats.score, opponentStats.score);
-    els["race-my-name"].textContent = online.myName || "Anda";
-    els["race-opponent-name"].textContent = online.opponentName || "Lawan";
-    els["race-my-score"].textContent = ownStats.score + " huruf · " + ownStats.correctWords + " kata";
-    els["race-opponent-score"].textContent = opponentStats.score + " huruf · " + opponentStats.correctWords + " kata";
-    els["race-my-bar"].style.width = Math.round((ownStats.score / maxScore) * 100) + "%";
-    els["race-opponent-bar"].style.width = Math.round((opponentStats.score / maxScore) * 100) + "%";
+    setHudText("race-my-name", online.myName || "Anda");
+    setHudText("race-opponent-name", online.opponentName || "Lawan");
+    setHudText(
+      "race-my-score",
+      (ownStats.displayScore ?? ownStats.score) + " huruf sementara · " + ownStats.correctWords + " kata"
+    );
+    setHudText(
+      "race-opponent-score",
+      (opponentStats.displayScore ?? opponentStats.score) + " huruf sementara · " + opponentStats.correctWords + " kata"
+    );
+    var nowMs = Date.now();
+    // Tetapkan timestamp animator sebelum target berubah agar frame
+    // pertama setelah idle tidak memakai dt lama yang dibatasi 100ms.
+    progressAnimator.frame(nowMs);
+    var barState = progressAnimator.setTargets(
+      ownStats.displayScore ?? ownStats.score,
+      opponentStats.displayScore ?? opponentStats.score
+    );
+    if (raceEndsAtLocal > 0 && nowMs >= raceEndsAtLocal + RESULT_GRACE_MS) {
+      barState = progressAnimator.snapToTargets();
+      hudScheduler.stop();
+    }
+    writeBarTransforms(barState);
+    if (!els["race-hud"].hidden) hudScheduler.wake(false);
   }
 
   function stopHudTimer() {
-    if (hudTimer !== null) clearInterval(hudTimer);
-    hudTimer = null;
+    hudScheduler.stop();
   }
 
-  function updateHudClock() {
-    var nowMs = Date.now();
+  function updateHudClock(nowMs) {
     if (nowMs < raceStartsAtLocal) {
       var count = Math.ceil((raceStartsAtLocal - nowMs) / 1000);
       els["race-countdown"].hidden = false;
-      els["race-countdown"].textContent = String(Math.max(1, Math.min(3, count)));
-      els["race-timer"].textContent = "Bersiap";
+      setHudText("race-countdown", String(Math.max(1, Math.min(3, count))));
+      setHudText("race-timer", "Bersiap");
       return;
     }
     els["race-countdown"].hidden = true;
     var remaining = Math.max(0, raceEndsAtLocal - nowMs);
-    els["race-timer"].textContent = Math.ceil(remaining / 1000) + " detik";
-    if (remaining <= 0) stopHudTimer();
+    setHudText("race-timer", Math.ceil(remaining / 1000) + " detik");
+  }
+
+  function handleHudFrame(nowMs) {
+    if (els["race-hud"].hidden) {
+      hudScheduler.stop();
+      return;
+    }
+    updateHudClock(nowMs);
+    if (typeof app.tickRace === "function") app.tickRace(nowMs);
+    writeBarTransforms(progressAnimator.frame(nowMs));
+  }
+
+  function startHudClock() {
+    hudScheduler.stop();
+    hudScheduler.start();
   }
 
   function showRaceHud(startAtLocal, endsAtLocal) {
@@ -1022,12 +1351,14 @@
     raceEndsAtLocal = endsAtLocal;
     ownStats = sanitizeStats(null);
     opponentStats = sanitizeStats(null);
+    progressAnimator.reset(0, 0, Math.max(1, (endsAtLocal - startAtLocal) / 1000));
+    hudTextCache = {};
+    lastBarTransform = { mine: "", opponent: "" };
     els["race-hud"].hidden = false;
     els["race-result"].hidden = true;
     renderBars();
-    stopHudTimer();
-    updateHudClock();
-    hudTimer = setInterval(updateHudClock, 100);
+    updateHudClock(Date.now());
+    startHudClock();
   }
 
   function hideRaceHud() {
@@ -1102,9 +1433,11 @@
     } else if (event.type === "own-progress") {
       ownStats = event.stats;
       renderBars();
+      return;
     } else if (event.type === "opponent-progress") {
       opponentStats = event.stats;
       renderBars();
+      return;
     } else if (event.type === "result") {
       app.cancelRace(false);
       showResult(event);
@@ -1214,6 +1547,11 @@
     if (panelOpen && event.key === "Escape") {
       event.preventDefault();
       closePanel();
+    }
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && !els["race-hud"].hidden) {
+      hudScheduler.wake(true);
     }
   });
   global.addEventListener("beforeunload", function () {
