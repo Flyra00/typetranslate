@@ -13,6 +13,8 @@
   const CARET_SETTLE_DISTANCE = 0.05;
   const CARET_SETTLE_SPEED = 2;
   const CARET_MAX_FRAME_DT = 0.05;
+  const CARET_BLINK_IDLE_MS = 1000;
+  const CARET_TWEEN_DURATIONS = { tween85: 85, tween100: 100, tween150: 150 };
   const LINE_SCROLL_DURATION_MS = 125;
   const WINDOW_LINES_BEFORE = 1;
   const WINDOW_LINES_AFTER = 3;
@@ -147,11 +149,35 @@
   let caretTargetX = 0;
   let caretTargetY = 0;
   let caretAnimReady = false;
+  let caretMode = "spring";
+  let caretTweenFromX = 0;
+  let caretTweenFromY = 0;
+  let caretTweenStartTs = 0;
+  let caretTweenDurationMs = 100;
+  let composingInput = false;
+  let compositionSuppressed = false;
+  let replacementCommittedText = "";
+  let replacementCommittedAt = 0;
+  let compositionBaseTyped = "";
+  let compositionText = "";
+  let compositionCommittedText = "";
+  let compositionCommittedAt = 0;
   let typingRenderRaf = null;
   let deferTypingFlush = false;
   const pendingTypingWords = new Set();
 
   let lastTimeText = "";
+
+  try {
+    const caretParam = new URLSearchParams(window.location.search || "").get("caret");
+    if (
+      caretParam === "spring" ||
+      Object.prototype.hasOwnProperty.call(CARET_TWEEN_DURATIONS, caretParam)
+    ) {
+      caretMode = caretParam;
+      caretTweenDurationMs = CARET_TWEEN_DURATIONS[caretParam] || 100;
+    }
+  } catch (_) {}
 
   function shuffle(arr) {
     const copy = [...arr];
@@ -984,7 +1010,7 @@
       caretEl.classList.remove("blink");
       isBlinking = false;
     }
-    blinkDeadlineAt = Date.now() + 520;
+    blinkDeadlineAt = Date.now() + CARET_BLINK_IDLE_MS;
     if (blinkTimerId !== null) return;
     const scheduleBlinkCheck = () => {
       const remaining = blinkDeadlineAt - Date.now();
@@ -998,7 +1024,7 @@
         isBlinking = true;
       }
     };
-    blinkTimerId = setTimeout(scheduleBlinkCheck, 520);
+    blinkTimerId = setTimeout(scheduleBlinkCheck, CARET_BLINK_IDLE_MS);
   }
 
   function prefersReducedMotion() {
@@ -1045,6 +1071,38 @@
       : 1 - Math.pow(-2 * p + 2, 3) / 2;
   }
 
+  // Easing simetris berpangkat 1,25: perilaku glide setara konsep tween
+  // retarget, diimplementasikan sendiri tanpa menyalin kode pihak lain.
+  function easeCaretTween(progress) {
+    const p = Math.min(1, Math.max(0, progress));
+    return p < 0.5
+      ? 0.5 * Math.pow(2 * p, 1.25)
+      : 1 - 0.5 * Math.pow(2 * (1 - p), 1.25);
+  }
+
+  // Pilihan model caret hanya lewat query URL saat muat halaman:
+  // ?caret=spring (default) | tween85 | tween100 | tween150.
+  // Nilai lain jatuh ke spring. Tidak ada UI terlihat untuk A/B ini.
+  function setCaretMode(nextMode) {
+    if (
+      nextMode !== "spring" &&
+      !Object.prototype.hasOwnProperty.call(CARET_TWEEN_DURATIONS, nextMode)
+    ) return false;
+    caretMode = nextMode;
+    caretTweenDurationMs = CARET_TWEEN_DURATIONS[nextMode] || 100;
+    cancelCaretAnimation();
+    scrollVisualY = scrollTargetY;
+    writeScrollTransform(scrollVisualY);
+    caretAnimX = caretTargetX;
+    caretAnimY = caretTargetY;
+    caretTweenFromX = caretTargetX;
+    caretTweenFromY = caretTargetY;
+    caretTweenStartTs = 0;
+    caretAnimReady = true;
+    writeCaretTransform(caretTargetX, caretTargetY);
+    return true;
+  }
+
   function stepCaretAnimation(ts) {
     caretAnimRaf = null;
     if (!caretVisible || finished) {
@@ -1077,6 +1135,33 @@
       // sama, sehingga posisi visualnya stabil sementara kata meluncur.
       caretAnimY = caretTargetY - (scrollTargetY - scrollVisualY);
       caretAnimVY = 0;
+    }
+
+    if (caretMode !== "spring") {
+      if (!caretTweenStartTs) caretTweenStartTs = now;
+      const progress = (now - caretTweenStartTs) / caretTweenDurationMs;
+      const eased = easeCaretTween(progress);
+      caretAnimX = caretTweenFromX + (caretTargetX - caretTweenFromX) * eased;
+      if (!scrollAnimActive) {
+        caretAnimY = caretTweenFromY + (caretTargetY - caretTweenFromY) * eased;
+      }
+      caretAnimVX = 0;
+      caretAnimVY = 0;
+      if (!scrollAnimActive && progress >= 1) {
+        caretAnimX = caretTargetX;
+        caretAnimY = caretTargetY;
+        caretTweenFromX = caretTargetX;
+        caretTweenFromY = caretTargetY;
+        caretTweenStartTs = 0;
+        caretAnimLastTs = 0;
+        writeCaretTransform(caretTargetX, caretTargetY);
+        return;
+      }
+      writeCaretTransform(caretAnimX, caretAnimY);
+      if (typeof requestAnimationFrame === "function") {
+        caretAnimRaf = requestAnimationFrame(stepCaretAnimation);
+      }
+      return;
     }
 
     const w = CARET_SPRING_OMEGA;
@@ -1208,6 +1293,8 @@
     const lineChanged = activeLine !== -1 && nextActiveLine !== activeLine;
     const snapAll = instant || reduced || !caretAnimReady;
     const previousScrollTargetY = scrollTargetY;
+    const previousCaretTargetX = caretTargetX;
+    const previousCaretTargetY = caretTargetY;
     scrollTargetY = scrollPx;
     caretTargetX = nextCaretX;
     caretTargetY = nextCaretY;
@@ -1220,6 +1307,9 @@
       caretAnimY = caretTargetY;
       caretAnimVX = 0;
       caretAnimVY = 0;
+      caretTweenFromX = caretTargetX;
+      caretTweenFromY = caretTargetY;
+      caretTweenStartTs = 0;
       caretAnimReady = true;
       writeCaretTransform(caretTargetX, caretTargetY);
     } else if (lineChanged && Math.abs(scrollPx - scrollVisualY) > 0.01) {
@@ -1233,6 +1323,9 @@
       caretAnimVX = 0;
       caretAnimY = caretTargetY - (scrollTargetY - scrollVisualY);
       caretAnimVY = 0;
+      caretTweenFromX = caretTargetX;
+      caretTweenFromY = caretAnimY;
+      caretTweenStartTs = 0;
       writeScrollTransform(scrollVisualY);
       writeCaretTransform(caretAnimX, caretAnimY);
       ensureCaretAnimation();
@@ -1260,6 +1353,17 @@
           : Date.now();
         caretAnimY = caretTargetY - (scrollTargetY - scrollVisualY);
         caretAnimVY = 0;
+      }
+      if (
+        caretMode !== "spring" &&
+        (caretTargetX !== previousCaretTargetX || caretTargetY !== previousCaretTargetY)
+      ) {
+        // Retarget dari posisi visual saat ini; velocity tween lama dibuang.
+        caretTweenFromX = caretAnimX;
+        caretTweenFromY = caretAnimY;
+        caretTweenStartTs = typeof performance !== "undefined"
+          ? performance.now()
+          : Date.now();
       }
       ensureCaretAnimation();
     }
@@ -1426,6 +1530,10 @@
 
   function start(reuseQueue = false, customQueue = null, options = {}) {
     if (raceState && !options.race) return;
+    if (composingInput) compositionSuppressed = true;
+    composingInput = false;
+    compositionBaseTyped = "";
+    compositionText = "";
     cancelTypingRender();
     initialStartDone = true;
     if (resizeTimerId !== null) {
@@ -1464,7 +1572,7 @@
       statTimeEl.textContent = "0:00";
       gameEl.style.display = "block";
       resultEl.style.display = "none";
-      inputEl.value = "";
+      resetTypingInput();
       updatePromptLabel();
       updatePoolNotice();
       if (caretVisible) {
@@ -1530,7 +1638,7 @@
     statTimeEl.textContent = "0:00";
     gameEl.style.display = "block";
     resultEl.style.display = "none";
-    inputEl.value = "";
+    resetTypingInput();
 
     updatePromptLabel();
     updatePoolNotice();
@@ -1569,8 +1677,131 @@
     }
   }
 
+  function resetTypingInput() {
+    if (!inputEl || composingInput) return;
+    // Sentinel spasi membuat backspace virtual tetap menghasilkan event
+    // delete walaupun token aktif sudah kosong di state KosFly.
+    inputEl.value = " ";
+    try {
+      if (typeof inputEl.setSelectionRange === "function") {
+        inputEl.setSelectionRange(1, 1);
+      }
+    } catch (_) {}
+  }
+
+  function canAcceptTypingInput() {
+    if (finished || bookOpen || practiceModeOpen || !tokens[tIdx]) return false;
+    if (raceState && (Date.now() < raceState.startAtLocal || Date.now() >= raceState.endsAtLocal)) {
+      return false;
+    }
+    return true;
+  }
+
+  function normalizeInputText(text) {
+    return String(text || "")
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/\u00a0/g, " ")
+      .replace(/\r\n?/g, "\n");
+  }
+
+  function commitFromEnter() {
+    if (!canAcceptTypingInput() || typed.length === 0) return;
+    ensureTimer();
+    pauseBlink();
+    commitToken();
+  }
+
+  function handleTextInput(text, options = {}) {
+    const normalized = normalizeInputText(text).slice(0, 128);
+    if (!normalized || !canAcceptTypingInput()) return;
+    deferTypingFlush = true;
+    try {
+      if (options.replaceCurrent) {
+        // Autocorrect mengganti kata yang sedang diketik, bukan menambahkannya
+        // di belakang kata lama. Hanya segmen sebelum spasi pertama yang
+        // mengganti token aktif; sisanya diproses normal.
+        const firstSpace = normalized.indexOf(" ");
+        const replacement = firstSpace === -1 ? normalized : normalized.slice(0, firstSpace);
+        typed = "";
+        for (const ch of replacement) handleChar(ch);
+        if (firstSpace !== -1) {
+          for (const ch of normalized.slice(firstSpace)) {
+            if (ch === "\n") commitFromEnter();
+            else handleChar(ch);
+            if (finished || bookOpen || practiceModeOpen) break;
+          }
+        }
+        return;
+      }
+      for (const ch of normalized) {
+        if (ch === "\n") commitFromEnter();
+        else handleChar(ch);
+        if (finished || bookOpen || practiceModeOpen) break;
+      }
+    } finally {
+      deferTypingFlush = false;
+      flushRender();
+    }
+  }
+
+  function handleDeleteInput(kind) {
+    if (!canAcceptTypingInput() || typed.length === 0) return;
+    typed = kind === "word" ? "" : typed.slice(0, -1);
+    pauseBlink();
+    renderTypingSync([tIdx]);
+    if (raceState) notifyRaceProgress(false);
+  }
+
+  // Perilaku composition yang dipilih: teks interim tampil sebagai preview
+  // di token aktif (caret ikut maju, seperti huruf yang sedang diketik),
+  // tetapi belum final — skor/commit hanya dihitung dari hasil akhir.
+  // Saat compositionend, state dikembalikan ke sebelum komposisi lalu teks
+  // final diproses sekali lewat jalur normal; komposisi yang dibatalkan
+  // (data kosong) mengembalikan token persis seperti semula.
+  function setCompositionPreview(text) {
+    const normalized = normalizeInputText(text)
+      .replace(/[^a-zA-Z' -]/g, "")
+      .toLowerCase();
+    compositionText = normalized;
+    if (!canAcceptTypingInput()) return;
+    const base = compositionBaseTyped;
+    const room = Math.max(0, maxTypedLengthFor(tIdx) - base.length);
+    typed = base + normalized.slice(0, room);
+    pauseBlink();
+    renderTypingSync([tIdx]);
+    if (raceState) notifyRaceProgress(false);
+  }
+
+  function finishComposition(text) {
+    const finalText = normalizeInputText(text || compositionText);
+    const base = compositionBaseTyped;
+    composingInput = false;
+    compositionText = "";
+    compositionBaseTyped = "";
+    compositionCommittedText = finalText;
+    compositionCommittedAt = Date.now();
+
+    if (!canAcceptTypingInput()) {
+      typed = base;
+      if (tokens[tIdx] && !finished) renderTypingSync([tIdx]);
+      resetTypingInput();
+      return;
+    }
+    // Kembalikan ke state sebelum komposisi, lalu proses hasil akhir lewat
+    // jalur normal agar spasi, cap huruf ekstra, commit, dan skor konsisten.
+    typed = base;
+    if (finalText) {
+      handleTextInput(finalText);
+    } else {
+      renderTypingSync([tIdx]);
+      if (raceState) notifyRaceProgress(false);
+    }
+    resetTypingInput();
+  }
+
+
   document.addEventListener("keydown", e => {
-    if (e.isComposing) return;
+    if (e.isComposing || composingInput) return;
     if (e.target && e.target.closest && e.target.closest("#multiplayer-panel, #race-result")) return;
 
     if (practiceModeOpen) {
@@ -1630,14 +1861,21 @@
       return;
     }
 
+    // Bila textarea tersembunyi fokus, karakter/delete/Enter diproses satu
+    // kali oleh beforeinput/input. Keydown di sini hanya fallback saat fokus
+    // berada di body, supaya desktop tidak dobel dan tetap responsif.
+    if (
+      e.target === inputEl &&
+      !e.ctrlKey && !e.metaKey && !e.altKey &&
+      (e.key === "Backspace" || e.key === "Enter" || e.key === " " ||
+        (e.key.length === 1 && /[a-zA-Z'-]/.test(e.key)))
+    ) {
+      return;
+    }
+
     if (e.key === "Backspace" && (e.ctrlKey || e.metaKey || e.altKey)) {
       e.preventDefault();
-      if (typed.length > 0) {
-        typed = "";
-        pauseBlink();
-        renderTypingSync([tIdx]);
-        if (raceState) notifyRaceProgress(false);
-      }
+      handleDeleteInput("word");
       return;
     }
 
@@ -1645,21 +1883,13 @@
 
     if (e.key === "Backspace") {
       e.preventDefault();
-      if (typed.length > 0) {
-        typed = typed.slice(0, -1);
-        pauseBlink();
-        renderTypingSync([tIdx]);
-        if (raceState) notifyRaceProgress(false);
-      }
+      handleDeleteInput("char");
       return;
     }
 
     if (e.key === "Enter") {
       e.preventDefault();
-      if (typed.length === 0) return;
-      if (raceState && (Date.now() < raceState.startAtLocal || Date.now() >= raceState.endsAtLocal)) return;
-      ensureTimer();
-      commitToken();
+      commitFromEnter();
       return;
     }
 
@@ -1689,24 +1919,184 @@
     flushCollectionState();
   });
 
-  // Fallback untuk papan ketik virtual pada perangkat seluler.
-  inputEl.addEventListener("input", () => {
-    const val = inputEl.value;
-    inputEl.value = "";
-    if (!val || finished || bookOpen || practiceModeOpen) return;
-    if (raceState && (Date.now() < raceState.startAtLocal || Date.now() >= raceState.endsAtLocal)) return;
-    deferTypingFlush = true;
-    try {
-      for (const ch of val) {
-        if (finished || bookOpen || practiceModeOpen) break;
-        handleChar(ch);
+  // Pipeline utama papan ketik virtual dan IME. Implementasi sendiri:
+  // beforeinput menjadi gerbang, input memproses mutasi, composition
+  // menampilkan preview lalu hasil akhir diproses sekali saat selesai.
+  inputEl.addEventListener("beforeinput", e => {
+    const type = e.inputType || "";
+    if (bookOpen || practiceModeOpen || finished) {
+      e.preventDefault();
+      return;
+    }
+    if (
+      type === "insertFromPaste" ||
+      type === "insertFromDrop" ||
+      type === "insertFromYank" ||
+      type === "deleteByCut" ||
+      type === "deleteByDrag"
+    ) {
+      // Paste/drop diblokir agar tidak merusak token, skor, atau lomba.
+      e.preventDefault();
+      return;
+    }
+    if (type === "insertReplacementText") {
+      e.preventDefault();
+      replacementCommittedText = e.data || "";
+      replacementCommittedAt = Date.now();
+      handleTextInput(e.data || "", { replaceCurrent: true });
+      resetTypingInput();
+      return;
+    }
+    if (!inputEl.value && !composingInput) {
+      if (type === "deleteContentBackward") {
+        e.preventDefault();
+        handleDeleteInput("char");
+        resetTypingInput();
+        return;
       }
-    } finally {
-      deferTypingFlush = false;
-      flushRender();
+      if (type === "deleteWordBackward") {
+        e.preventDefault();
+        handleDeleteInput("word");
+        resetTypingInput();
+        return;
+      }
+      if (type === "insertLineBreak" || type === "insertParagraph") {
+        e.preventDefault();
+        commitFromEnter();
+        resetTypingInput();
+        return;
+      }
+    }
+    if (
+      type &&
+      ![
+        "insertText",
+        "insertCompositionText",
+        "insertFromComposition",
+        "insertLineBreak",
+        "insertParagraph",
+        "deleteContentBackward",
+        "deleteWordBackward",
+        "deleteContentForward",
+        "deleteWordForward"
+      ].includes(type)
+    ) {
+      e.preventDefault();
     }
   });
 
+  inputEl.addEventListener("input", e => {
+    const type = e.inputType || "";
+    const data = typeof e.data === "string" ? e.data : "";
+
+    if (composingInput || type === "insertCompositionText") {
+      // Preview ditangani compositionupdate; jangan proses dobel dari input.
+      return;
+    }
+
+    if (type === "insertFromComposition") {
+      const alreadyCommitted =
+        data === compositionCommittedText &&
+        Date.now() - compositionCommittedAt < 250;
+      resetTypingInput();
+      if (!alreadyCommitted && data) handleTextInput(data);
+      return;
+    }
+
+    if (
+      type === "insertText" &&
+      data &&
+      data === compositionCommittedText &&
+      Date.now() - compositionCommittedAt < 100
+    ) {
+      // Sebagian browser mengirim input insertText tepat setelah
+      // compositionend untuk teks yang sama.
+      resetTypingInput();
+      return;
+    }
+
+    if (type === "deleteContentBackward") {
+      resetTypingInput();
+      handleDeleteInput("char");
+      return;
+    }
+    if (type === "deleteWordBackward") {
+      resetTypingInput();
+      handleDeleteInput("word");
+      return;
+    }
+    if (type === "deleteContentForward" || type === "deleteWordForward") {
+      resetTypingInput();
+      return;
+    }
+    if (type === "insertLineBreak" || type === "insertParagraph") {
+      resetTypingInput();
+      commitFromEnter();
+      return;
+    }
+    if (type === "insertReplacementText") {
+      resetTypingInput();
+      const alreadyHandled =
+        data === replacementCommittedText &&
+        Date.now() - replacementCommittedAt < 250;
+      if (!alreadyHandled) handleTextInput(data, { replaceCurrent: true });
+      return;
+    }
+    if (type === "insertText") {
+      resetTypingInput();
+      handleTextInput(data);
+      return;
+    }
+
+    // Fallback browser lama tanpa inputType/data: bandingkan value dengan
+    // sentinel spasi. Value kosong berarti backspace virtual.
+    const val = inputEl.value || "";
+    resetTypingInput();
+    if (!val) {
+      handleDeleteInput("char");
+    } else if (val.startsWith(" ")) {
+      handleTextInput(val.slice(1));
+    } else {
+      handleTextInput(val);
+    }
+  });
+
+  inputEl.addEventListener("compositionstart", e => {
+    compositionSuppressed = false;
+    if (bookOpen || practiceModeOpen || finished) return;
+    composingInput = true;
+    compositionBaseTyped = typed;
+    compositionText = "";
+    if (e.data) setCompositionPreview(e.data);
+  });
+
+  inputEl.addEventListener("compositionupdate", e => {
+    if (compositionSuppressed) return;
+    if (!composingInput) {
+      composingInput = true;
+      compositionBaseTyped = typed;
+    }
+    setCompositionPreview(e.data || "");
+  });
+
+  inputEl.addEventListener("compositionend", e => {
+    if (compositionSuppressed) {
+      compositionSuppressed = false;
+      resetTypingInput();
+      return;
+    }
+    if (!composingInput && !compositionText) {
+      // Tetap proses data akhir bila browser tidak mengirim start/update.
+      composingInput = true;
+      compositionBaseTyped = typed;
+    }
+    finishComposition(e.data || compositionText);
+  });
+
+  for (const eventName of ["paste", "drop", "cut", "copy", "selectstart"]) {
+    inputEl.addEventListener(eventName, e => e.preventDefault());
+  }
+  inputEl.addEventListener("focus", () => resetTypingInput());
 
   function getRaceStats() {
     const durationMs = raceState ? Math.max(1, raceState.endsAtLocal - raceState.startAtLocal) : 0;
@@ -2643,6 +3033,7 @@
     }
   }
 
+
   if (Array.isArray(window.VOCAB)) {
     loadVocab(window.VOCAB);
   } else {
@@ -2683,6 +3074,7 @@
       getCollectionEmptyMessage,
       fmtTime,
       flushRender,
+      setCaretMode,
       getState: () => ({
         direction,
         mode,
@@ -2712,6 +3104,14 @@
         scrollAnimActive,
         caretX: lastCaretX,
         caretY: lastCaretY,
+        caretMode,
+        caretAnimX,
+        caretAnimY,
+        caretTargetX,
+        caretTargetY,
+        caretLagPx: Math.hypot(caretTargetX - caretAnimX, caretTargetY - caretAnimY),
+        composingInput,
+        compositionText,
         caretLeft: `${lastCaretX}px`,
         caretTop: `${lastCaretY}px`,
         cachedChWidth,
