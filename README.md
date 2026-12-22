@@ -30,6 +30,16 @@ Situs: https://kosfly.my.id/
 - Tombol **Latih Belum Hafal** untuk langsung berlatih dari kata yang belum ditandai hafal.
 - Progres koleksi dan jumlah kata yang sudah hafal ditampilkan dalam panel.
 
+### Main Bareng
+
+- Adu kecepatan 1 lawan 1 melalui kode room atau tautan undangan.
+- Host menentukan arah bahasa, tingkat, cara berlatih, dan durasi 30, 60, atau 90 detik.
+- Kedua pemain menerima urutan kata yang sama dan mulai setelah hitung mundur.
+- Bar progres kedua pemain tampil langsung selama lomba.
+- Pemenang ditentukan dari jumlah huruf benar; akurasi menjadi penentu apabila skor seri.
+- Hasil lomba menampilkan akurasi dan WPM, dengan pilihan tanding ulang.
+- Koneksi memakai PeerJS/WebRTC antarpemain tanpa akun.
+
 ### Hasil tes
 
 - Waktu pengerjaan.
@@ -57,7 +67,7 @@ Situs: https://kosfly.my.id/
 
 ## Teknologi
 
-KosFly dibuat dengan HTML, CSS, dan JavaScript vanilla tanpa proses build. Bank kosakata tersimpan di `data/vocab.json` dan `data/vocab.js`.
+KosFly dibuat dengan HTML, CSS, dan JavaScript vanilla tanpa proses build. Mode Main Bareng memakai PeerJS untuk koneksi WebRTC antarpemain. Bank kosakata tersimpan di `data/vocab.json` dan `data/vocab.js`.
 
 Progres Buku Koleksi dan status hafal tersimpan secara lokal di peramban pengguna melalui `localStorage`, sehingga tidak memerlukan akun.
 
