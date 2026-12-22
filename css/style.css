@@ -1264,6 +1264,15 @@ kbd {
   pointer-events: none;
   left: 0;
   bottom: 0;
+  width: 2px;
+  height: 2px;
+  padding: 0;
+  border: 0;
+  resize: none;
+  overflow: hidden;
+  contain: strict;
+  font-size: 16px;
+  line-height: 1;
 }
 
 @media (max-width: 1320px) {
