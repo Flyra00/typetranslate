@@ -1696,3 +1696,405 @@ main {
 @media (prefers-reduced-motion: reduce) {
   .race-bar, .race-result { transition: none; animation: none; }
 }
+
+/* Opsi A: Mode Fokus Ringkas khusus HP. Desktop tetap 1400px / 28px. */
+.control-group { display: contents; }
+.control-label,
+.mobile-settings-summary,
+.mobile-actions,
+.mobile-settings-sheet,
+.mobile-settings-backdrop { display: none; }
+.stat-progress-wrap { display: none; }
+
+@media (max-width: 640px) {
+  :root {
+    --word-size: 22px;
+    --letter-line-height: 28px;
+    --clue-space: 16px;
+    --row-gap: 8px;
+    --word-gap: 0.5em;
+  }
+  html { min-height: 100%; }
+  body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+  header {
+    padding: 0 16px;
+    gap: 8px;
+    max-height: 116px;
+    overflow: visible;
+    transition: max-height 180ms ease, opacity 140ms ease, transform 180ms ease;
+  }
+  .header-top {
+    height: 52px;
+    min-height: 52px;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .logo { font-size: 20px; flex-shrink: 0; }
+  .header-actions { gap: 6px; flex-wrap: nowrap; margin-left: auto; }
+  .book-trigger {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  .header-right {
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+  }
+  .mobile-settings-summary {
+    width: 100%;
+    height: 48px;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 5px 12px;
+    background: var(--surface);
+    border: 1px solid rgba(var(--border-rgb), 0.16);
+    border-radius: 10px;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .mobile-settings-summary-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    line-height: 1.2;
+  }
+  #mobile-settings-summary-main,
+  #mobile-settings-summary-sub {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #mobile-settings-summary-main { font-size: 13px; font-weight: 500; }
+  #mobile-settings-summary-sub { font-size: 11.5px; color: var(--sub); }
+  .mobile-settings-chevron { flex-shrink: 0; color: var(--sub); }
+
+  main {
+    flex: 1 1 auto;
+    min-height: 0;
+    align-items: stretch;
+    justify-content: flex-start;
+    padding: 18px 16px calc(16px + env(safe-area-inset-bottom));
+    transition: padding-top 180ms ease;
+  }
+  #game {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .topbar {
+    display: block;
+    min-height: 0;
+    margin: 0 0 12px;
+  }
+  #stats {
+    width: 100%;
+    height: 32px;
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: nowrap;
+    font-size: 12px;
+  }
+  #stats > div { min-width: 0; }
+  .stat-time-wrap { display: inline-flex; align-items: baseline; gap: 8px; }
+  #stats b { display: inline; font-size: 21px; line-height: 1; }
+  .stat-progress-wrap {
+    display: block;
+    color: var(--sub);
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+  .prompt-wrap { align-items: flex-start; padding: 8px 0 0; }
+  #prompt-label, .pool-notice { text-align: left; font-size: 12px; }
+  body.is-started #prompt-label { display: none; }
+  #stream { margin-top: clamp(20px, 7dvh, 64px); padding: 0; }
+  #words-wrapper { height: calc((var(--clue-space) + var(--letter-line-height) + 2px) * 3 + var(--row-gap) * 2); }
+  .word-clue { font-size: 11px; }
+  .hint { display: none; }
+  .mobile-actions {
+    margin-top: auto;
+    padding-top: 24px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .mobile-actions .again {
+    min-height: 54px;
+    padding: 12px;
+    font-size: 14px;
+  }
+
+  body.keyboard-open header {
+    max-height: 0;
+    opacity: 0;
+    transform: translateY(-8px);
+    overflow: hidden;
+    pointer-events: none;
+  }
+  body.keyboard-open main { padding-top: 8px; }
+  body.keyboard-open .prompt-wrap,
+  body.keyboard-open .mobile-actions,
+  body.keyboard-open .hint { display: none; }
+  body.keyboard-open #stream { margin-top: 0; }
+  body.keyboard-open .topbar { margin-bottom: 8px; }
+
+  /* Bottom sheet pengaturan: kontrol asli dipindah DOM-nya oleh JS. */
+  .mobile-settings-backdrop { display: block; z-index: 44; }
+  .mobile-settings-backdrop[hidden] { display: none; }
+  .mobile-settings-sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 55;
+    max-height: 88dvh;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--bg);
+    border-top: 1px solid rgba(var(--main-rgb), 0.28);
+    border-radius: 18px 18px 0 0;
+    box-shadow: 0 -18px 44px var(--shadow-color);
+    animation: mobile-sheet-enter 180ms ease-out;
+  }
+  .mobile-settings-sheet[hidden] { display: none; }
+  @keyframes mobile-sheet-enter {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .mobile-settings-header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 16px 14px;
+    background: var(--bg);
+    border-bottom: 1px solid rgba(var(--border-rgb), 0.14);
+  }
+  .mobile-settings-header h2 { font-size: 18px; font-weight: 500; }
+  .mobile-settings-header p { margin-top: 4px; color: var(--sub); font-size: 12.5px; line-height: 1.45; }
+  .mobile-settings-controls { padding: 16px; }
+  .mobile-settings-controls .controls {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 18px;
+    width: 100%;
+  }
+  .mobile-settings-controls .control-group { display: block; }
+  .mobile-settings-controls .control-label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--sub);
+    font-size: 12px;
+  }
+  .mobile-settings-controls .divider { display: none; }
+  .mobile-settings-controls .practice-mode-wrap { position: static; display: block; }
+  .mobile-settings-controls .practice-mode-trigger {
+    width: 100%;
+    min-height: 48px;
+    justify-content: space-between;
+    padding: 0 12px;
+    background: var(--surface);
+    border: 1px solid rgba(var(--border-rgb), 0.16);
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  .mobile-settings-controls .practice-mode-popover {
+    position: static;
+    width: 100%;
+    max-width: none;
+    margin-top: 8px;
+    box-shadow: none;
+  }
+  .mobile-settings-controls .practice-mode-option { min-height: 56px; padding: 10px 12px; }
+  .mobile-settings-controls .modes {
+    display: grid;
+    gap: 6px;
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+  #direction-modes { grid-template-columns: 1fr 1fr; }
+  #level-modes { grid-template-columns: repeat(3, 1fr); }
+  #modes { grid-template-columns: repeat(3, 1fr); }
+  .mobile-settings-controls .modes button {
+    min-height: 48px;
+    justify-content: center;
+    padding: 8px;
+    background: var(--surface);
+    border: 1px solid rgba(var(--border-rgb), 0.14);
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  .mobile-settings-controls .mode-count-custom {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+  }
+  .mobile-settings-controls .mode-count-input {
+    width: 88px;
+    min-height: 48px;
+    font-size: 16px;
+  }
+  .mobile-settings-controls .mode-unit { font-size: 13px; }
+  .mobile-settings-footer {
+    position: sticky;
+    bottom: 0;
+    padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+    background: var(--bg);
+    border-top: 1px solid rgba(var(--border-rgb), 0.14);
+  }
+  .mobile-settings-footer .again { width: 100%; min-height: 52px; }
+
+  /* Lomba: HUD ringkas, tanpa judul dan timer solo duplikat. */
+  body.race-active header,
+  body.race-active .topbar,
+  body.race-active .mobile-actions { display: none; }
+  body.race-active main { padding-top: 10px; }
+  body.race-active #stream { margin-top: 8px; }
+  .race-hud {
+    min-height: 69px;
+    max-height: 76px;
+    margin-bottom: 10px;
+    padding: 6px 12px;
+    border-radius: 10px;
+  }
+  .race-hud-head {
+    height: 16px;
+    justify-content: center;
+    align-items: center;
+    margin: 0 0 2px;
+    font-size: 12px;
+    line-height: 16px;
+  }
+  .race-hud-head > span { display: none; }
+  .race-hud-head b { font-size: 14px; }
+  .race-player + .race-player { margin-top: 3px; }
+  .race-player-label {
+    height: 14px;
+    align-items: center;
+    margin-bottom: 1px;
+    font-size: 11px;
+    line-height: 14px;
+  }
+  .race-track { height: 4px; }
+
+  /* Hasil solo dan lomba. */
+  #result, .race-result { padding-bottom: env(safe-area-inset-bottom); }
+  #result h2 { font-size: 20px; margin-bottom: 14px; }
+  #result .big {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    font-size: 13px;
+  }
+  #result .big > div {
+    min-height: 92px;
+    padding: 14px;
+    background: var(--surface);
+    border: 1px solid rgba(var(--border-rgb), 0.14);
+    border-radius: 10px;
+  }
+  #result .big b { font-size: 38px; margin-top: 4px; }
+  #missed { margin: 20px 0; font-size: 14px; line-height: 1.8; }
+  .result-actions { flex-direction: column; gap: 10px; margin-top: 16px; }
+  .result-actions .again { width: 100%; min-height: 52px; }
+  .race-result h2 { font-size: 28px; }
+
+  /* Koleksi dan Main Bareng menjadi sheet bawah yang lega. */
+  .collection-panel {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    max-height: 92dvh;
+    height: min(92dvh, 820px);
+    border-left: 0;
+    border-top: 1px solid rgba(var(--main-rgb), 0.28);
+    border-radius: 18px 18px 0 0;
+    animation: mobile-sheet-enter 180ms ease-out;
+  }
+  .collection-header { padding: 16px; }
+  .collection-close { min-height: 44px; min-width: 64px; padding: 8px 12px; }
+  .collection-summary, .collection-toolbar, .collection-body {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .collection-practice-btn { min-height: 44px; padding: 8px 12px; }
+  .collection-search, .collection-level-select {
+    min-height: 48px;
+    font-size: 16px;
+  }
+  .collection-status-tabs button { min-height: 44px; font-size: 12px; }
+  .collection-list-head { display: none !important; }
+  .collection-item {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "check id level"
+      "check en level";
+    column-gap: 10px;
+    row-gap: 2px;
+    min-height: 64px;
+    padding: 8px 0;
+  }
+  .collection-check {
+    grid-area: check;
+    width: 44px;
+    height: 44px;
+    align-self: center;
+  }
+  .collection-checkbox { width: 44px; height: 44px; }
+  .collection-id { grid-area: id; align-self: end; font-size: 14px; }
+  .collection-en { grid-area: en; align-self: start; font-size: 13px; }
+  .collection-level { grid-area: level; align-self: center; }
+  .multiplayer-body { padding: 16px 16px calc(20px + env(safe-area-inset-bottom)); }
+  .mp-field input, .mp-field select {
+    min-height: 48px;
+    font-size: 16px;
+    padding: 10px 12px;
+  }
+  .mp-actions .again, #btn-mp-retry { min-height: 48px; }
+  .mp-join-row { flex-direction: column; }
+  .mp-join-row .again { width: 100%; }
+  .mp-settings { grid-template-columns: 1fr; gap: 12px; }
+  .mp-final-actions {
+    position: sticky;
+    bottom: calc(-20px - env(safe-area-inset-bottom));
+    margin: 16px -16px calc(-20px - env(safe-area-inset-bottom));
+    padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+    background: var(--bg);
+    border-top: 1px solid rgba(var(--border-rgb), 0.14);
+  }
+  .mp-final-actions .again { flex: 1 1 0; min-height: 52px; }
+  button, select, input { -webkit-tap-highlight-color: transparent; }
+}
+
+@media (max-width: 640px) and (prefers-reduced-motion: reduce) {
+  header, main, .mobile-settings-sheet, .collection-panel {
+    transition: none;
+    animation: none;
+  }
+}
