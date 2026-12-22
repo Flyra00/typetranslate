@@ -87,6 +87,17 @@ header {
   color: var(--main);
 }
 
+.logo-tagline {
+  margin-left: 4px;
+  padding-left: 12px;
+  border-left: 1px solid rgba(var(--border-rgb), 0.22);
+  color: var(--sub);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
 .header-right {
   width: 100%;
   display: flex;
@@ -1297,6 +1308,10 @@ kbd {
 
   .logo {
     font-size: 20px;
+  }
+
+  .logo-tagline {
+    display: none;
   }
 
   .header-right {
