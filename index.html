@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TypeTranslate — Ketik Terjemahannya</title>
+<title>KosFly — Belajar Kosakata dengan Cepat</title>
+<meta name="description" content="KosFly adalah permainan mengetik terjemahan untuk belajar kosakata bahasa Indonesia dan bahasa Inggris dengan cepat.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
@@ -12,7 +13,7 @@
 <body>
 <header>
   <div class="header-top">
-    <div class="logo"><span>⌨</span> <b>typetranslate</b></div>
+    <div class="logo"><span>⌨</span> <b>kosfly</b><small class="logo-tagline">Belajar Kosakata dengan Cepat</small></div>
     <button type="button" id="btn-book" class="book-trigger" aria-label="Buka Buku Koleksi" title="Buku Koleksi" aria-expanded="false" aria-controls="collection-panel">
       <svg class="book-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H11v17H4.5A2.5 2.5 0 0 0 2 22V5.5z"/>
@@ -35,7 +36,7 @@
           <div class="practice-mode-group" role="group" aria-labelledby="practice-mode-group-title">
             <div id="practice-mode-group-title" class="practice-mode-popover-title">Cara Berlatih</div>
             <div class="practice-mode-list">
-              <button type="button" class="practice-mode-option" data-mode="dengan" aria-pressed="false">
+              <button type="button" class="practice-mode-option active" data-mode="dengan" aria-pressed="true">
                 <span class="practice-mode-option-head">
                   <span class="practice-mode-option-title">Dengan Terjemahan</span>
                   <svg class="practice-mode-option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -44,7 +45,7 @@
                 </span>
                 <span class="practice-mode-option-desc">Kata dan terjemahannya tampil. Ketik menimpa keduanya.</span>
               </button>
-              <button type="button" class="practice-mode-option active" data-mode="tanpa" aria-pressed="true">
+              <button type="button" class="practice-mode-option" data-mode="tanpa" aria-pressed="false">
                 <span class="practice-mode-option-head">
                   <span class="practice-mode-option-title">Tanpa Terjemahan</span>
                   <svg class="practice-mode-option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

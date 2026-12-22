@@ -1,6 +1,6 @@
-# TypeTranslate
+# KosFly — Belajar Kosakata dengan Cepat
 
-TypeTranslate adalah permainan mengetik terjemahan bahasa Indonesia dan bahasa Inggris dengan aliran kata bergaya Monkeytype. Pemain mengetik terjemahan kata yang tampil, lalu menekan Spasi untuk melanjutkan ke kata berikutnya.
+KosFly adalah permainan mengetik terjemahan bahasa Indonesia dan bahasa Inggris dengan aliran kata bergaya Monkeytype. Pemain mengetik terjemahan kata yang tampil, lalu menekan Spasi untuk melanjutkan ke kata berikutnya.
 
 Situs: https://kosfly.my.id/
 
@@ -57,7 +57,7 @@ Situs: https://kosfly.my.id/
 
 ## Teknologi
 
-TypeTranslate dibuat dengan HTML, CSS, dan JavaScript vanilla tanpa proses build. Bank kosakata tersimpan di `data/vocab.json` dan `data/vocab.js`.
+KosFly dibuat dengan HTML, CSS, dan JavaScript vanilla tanpa proses build. Bank kosakata tersimpan di `data/vocab.json` dan `data/vocab.js`.
 
 Progres Buku Koleksi dan status hafal tersimpan secara lokal di peramban pengguna melalui `localStorage`, sehingga tidak memerlukan akun.
 
