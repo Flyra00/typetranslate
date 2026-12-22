@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <title>KosFly — Belajar Kosakata dengan Cepat</title>
 <meta name="description" content="KosFly adalah permainan mengetik terjemahan untuk belajar kosakata bahasa Indonesia dan bahasa Inggris dengan cepat.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -26,8 +26,17 @@
     </button>
     </div>
   </div>
-  <div class="header-right">
-    <div class="controls">
+  <div class="header-right" id="settings-controls-home">
+    <button type="button" id="btn-mobile-settings" class="mobile-settings-summary" aria-haspopup="dialog" aria-expanded="false" aria-controls="mobile-settings-sheet" aria-label="Buka pengaturan latihan">
+      <span class="mobile-settings-summary-text">
+        <span id="mobile-settings-summary-main">Dengan Terjemahan · Dasar</span>
+        <span id="mobile-settings-summary-sub">Ke Inggris · 25 kata</span>
+      </span>
+      <svg class="mobile-settings-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <div class="controls" id="settings-controls">
+      <div class="control-group">
+        <div class="control-label">Cara Berlatih dan Sumber Kata</div>
       <div class="practice-mode-wrap" id="practice-mode-wrap">
         <button type="button" id="btn-practice-mode" class="practice-mode-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="practice-mode-popover" aria-label="Mode latihan">
           <span>Mode</span>
@@ -84,18 +93,27 @@
           </div>
         </div>
       </div>
+      </div>
       <div class="divider" aria-hidden="true"></div>
+      <div class="control-group">
+        <div class="control-label">Arah Bahasa</div>
       <div class="modes" id="direction-modes" aria-label="Arah terjemahan">
         <button type="button" data-dir="id-en" class="active">Ke Inggris</button>
         <button type="button" data-dir="en-id">Ke Indonesia</button>
       </div>
+      </div>
       <div class="divider" aria-hidden="true"></div>
+      <div class="control-group">
+        <div class="control-label">Tingkat</div>
       <div class="modes" id="level-modes" aria-label="Tingkat kosakata">
         <button type="button" data-level="1" class="active">Dasar</button>
         <button type="button" data-level="2">Menengah</button>
         <button type="button" data-level="3">Akademik</button>
       </div>
+      </div>
       <div class="divider" aria-hidden="true"></div>
+      <div class="control-group">
+        <div class="control-label">Jumlah Kata</div>
       <div class="modes" id="modes" aria-label="Jumlah kata">
         <button type="button" data-count="10">10</button>
         <button type="button" data-count="25" class="active">25</button>
@@ -104,6 +122,7 @@
           <input type="number" id="word-count-input" class="mode-count-input" min="5" max="200" step="1" value="25" inputmode="numeric" aria-label="Jumlah kata khusus" title="Masukkan jumlah kata (5–200), lalu tekan Enter">
           <span class="mode-unit" aria-hidden="true">kata</span>
         </span>
+      </div>
       </div>
     </div>
   </div>
@@ -137,7 +156,8 @@
   <div id="game">
     <div class="topbar">
       <div id="stats">
-        <div>Waktu<b id="stat-time">0:00</b></div>
+        <div class="stat-time-wrap"><span class="stat-label">Waktu</span><b id="stat-time">0:00</b></div>
+        <div class="stat-progress-wrap"><span id="stat-progress">0/25 kata</span></div>
       </div>
       <div class="prompt-wrap">
         <div id="prompt-label">Ketik terjemahan bahasa Inggrisnya, lalu tekan spasi.</div>
@@ -154,6 +174,10 @@
       </div>
     </div>
 
+    <div class="mobile-actions" aria-label="Tindakan tes">
+      <button type="button" class="again" id="btn-mobile-repeat">Ulangi</button>
+      <button type="button" class="again" id="btn-mobile-new">Tes Baru</button>
+    </div>
     <div class="hint">
       <kbd>Spasi</kbd> Kata berikutnya &nbsp;·&nbsp;
       <kbd>Tab</kbd> Ulangi tes &nbsp;·&nbsp;
@@ -316,10 +340,25 @@
       </label>
     </div>
     <p class="mp-note">Pengaturan ditentukan host. Lomba dimulai setelah kedua pemain menekan Siap.</p>
-    <div class="mp-actions">
+    <div class="mp-actions mp-final-actions">
       <button type="button" id="btn-mp-ready" class="again" hidden>Siap</button>
       <button type="button" id="btn-mp-leave" class="again" hidden>Keluar Room</button>
     </div>
+  </div>
+</aside>
+
+<div id="mobile-settings-backdrop" class="collection-backdrop mobile-settings-backdrop" hidden></div>
+<aside id="mobile-settings-sheet" class="mobile-settings-sheet" role="dialog" aria-modal="true" aria-labelledby="mobile-settings-title" hidden>
+  <div class="mobile-settings-header">
+    <div>
+      <h2 id="mobile-settings-title">Pengaturan Latihan</h2>
+      <p>Pilih cara berlatih, arah bahasa, tingkat, dan jumlah kata.</p>
+    </div>
+    <button type="button" id="btn-close-mobile-settings" class="collection-close">Tutup</button>
+  </div>
+  <div id="mobile-settings-controls" class="mobile-settings-controls"></div>
+  <div class="mobile-settings-footer">
+    <button type="button" id="btn-mobile-multiplayer" class="again">Main Bareng</button>
   </div>
 </aside>
 
