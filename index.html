@@ -309,20 +309,55 @@
       <span>Nama Pemain</span>
       <input type="text" id="mp-name" maxlength="24" autocomplete="nickname" placeholder="Nama Anda">
     </label>
-    <div class="mp-actions">
-      <button type="button" id="btn-mp-create" class="again">Buat Room</button>
+    <div class="mp-tabs" role="tablist" aria-label="Pilihan Main Bareng">
+      <button type="button" class="mp-tab active" data-mp-tab="public" role="tab" aria-selected="true">Room Publik</button>
+      <button type="button" class="mp-tab" data-mp-tab="create" role="tab" aria-selected="false">Buat Room</button>
+      <button type="button" class="mp-tab" data-mp-tab="code" role="tab" aria-selected="false">Kode Room</button>
     </div>
-    <div class="mp-divider"><span>atau gabung</span></div>
-    <label class="mp-field">
-      <span>Kode Room</span>
-      <span class="mp-join-row">
-        <input type="text" id="mp-join-code" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123">
-        <button type="button" id="btn-mp-join" class="again">Gabung Room</button>
-      </span>
-    </label>
+
+    <section class="mp-tab-panel" data-mp-panel="public" aria-label="Daftar room publik">
+      <div class="mp-public-head">
+        <p>Room yang sedang menunggu lawan. Nama host akan terlihat oleh pemain lain.</p>
+        <button type="button" id="btn-mp-refresh-public" class="again">Perbarui</button>
+      </div>
+      <p id="mp-public-status" class="mp-public-status" role="status" aria-live="polite">Memuat room publik…</p>
+      <div id="mp-public-list" class="mp-public-list"></div>
+    </section>
+
+    <section class="mp-tab-panel" data-mp-panel="create" aria-label="Buat room" hidden>
+      <fieldset class="mp-visibility">
+        <legend>Jenis Room</legend>
+        <label class="mp-visibility-option">
+          <input type="radio" name="mp-visibility" value="public" checked>
+          <span><b>Room Publik</b><small>Terlihat oleh pemain lain. Siapa pun dapat bergabung.</small></span>
+        </label>
+        <label class="mp-visibility-option">
+          <input type="radio" name="mp-visibility" value="private">
+          <span><b>Room Privat</b><small>Tidak terlihat di daftar. Hanya pemain dengan kode atau tautan yang dapat bergabung.</small></span>
+        </label>
+      </fieldset>
+      <div class="mp-actions">
+        <button type="button" id="btn-mp-create" class="again">Buat Room Publik</button>
+      </div>
+    </section>
+
+    <section class="mp-tab-panel" data-mp-panel="code" aria-label="Gabung dengan kode room" hidden>
+      <label class="mp-field">
+        <span>Kode Room</span>
+        <span class="mp-join-row">
+          <input type="text" id="mp-join-code" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123">
+          <button type="button" id="btn-mp-join" class="again">Gabung Room</button>
+        </span>
+      </label>
+      <p class="mp-note">Kode room digunakan untuk room privat dan undangan langsung.</p>
+    </section>
     <p id="mp-status" class="mp-status" role="status" aria-live="polite"></p>
     <button type="button" id="btn-mp-retry" class="again" hidden>Coba Lagi</button>
 
+    <div id="mp-public-room-box" class="mp-room-box" hidden>
+      <div class="mp-room-code-label">Room Publik</div>
+      <p class="mp-public-room-note">Room Anda tampil di daftar publik selama menunggu lawan.</p>
+    </div>
     <div id="mp-room-box" class="mp-room-box" hidden>
       <div class="mp-room-code-label">Kode Room</div>
       <div id="mp-room-code" class="mp-room-code">-</div>
@@ -368,7 +403,7 @@
         </select>
       </label>
     </div>
-    <p class="mp-note">Pengaturan ditentukan host. Lomba dimulai setelah kedua pemain menekan Siap.</p>
+    <p class="mp-note mp-settings-note">Pengaturan ditentukan host. Lomba dimulai setelah kedua pemain menekan Siap.</p>
     <div class="mp-actions mp-final-actions">
       <button type="button" id="btn-mp-ready" class="again" hidden>Siap</button>
       <button type="button" id="btn-mp-leave" class="again" hidden>Keluar Room</button>
@@ -395,6 +430,12 @@
 
 <script src="data/vocab.js"></script>
 <script src="js/app.js"></script>
+<script>
+  // URL backend direktori room publik. Isi setelah room-directory dideploy,
+  // misalnya "https://rooms.kosfly.my.id". Kosong = room publik belum aktif,
+  // room privat kode/tautan tetap berjalan.
+  window.KOSFLY_ROOM_DIRECTORY_URL = "https://kosfly-room-directory.kosfly.workers.dev";
+</script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="js/online.js"></script>
 </body>
