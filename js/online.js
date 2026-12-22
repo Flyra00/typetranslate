@@ -3,7 +3,7 @@
 // mulai, dan hasil akhir. Tamu tidak pernah menentukan hasil sendiri.
 //
 // Pesan (JSON lewat DataConnection reliable):
-//   tamu -> host : hello {name} | ready {ready} | ping {t0}
+//   tamu -> host : hello {name, claimId?} | ready {ready} | ping {t0}
 //                  | progress {matchId, stats} | final {matchId, stats} | leave {}
 //   host -> tamu : welcome {name, settings, hostReady, guestReady}
 //                  | state {settings, hostReady, guestReady, phase}
@@ -387,6 +387,7 @@
       opponentName: "",
       settings: sanitizeSettings(opts.settings),
       phase: "idle", // idle | waiting | joining | lobby | racing | result
+      visibility: "private", // private | public
       myReady: false,
       opponentReady: false,
       matchId: "",
@@ -407,6 +408,10 @@
     var lastHostProgress = null;
     var currentRace = null;
     var iceDiag = null;
+    var pendingHelloTimer = null;
+    var helloReceived = false;
+    var welcomed = false;
+    var joinClaimId = "";
 
     function emit(event) {
       if (typeof online.onEvent === "function") {
@@ -508,6 +513,7 @@
         myReady: online.myReady,
         opponentReady: online.opponentReady,
         phase: online.phase,
+        visibility: online.visibility,
         roomCode: online.roomCode,
         myName: online.myName,
         opponentName: online.opponentName,
@@ -543,6 +549,10 @@
 
     function destroyTransport() {
       clearJoinTimers();
+      if (pendingHelloTimer !== null) clearTimer(pendingHelloTimer);
+      pendingHelloTimer = null;
+      helloReceived = false;
+      welcomed = false;
       if (reconnectTimer !== null) clearTimer(reconnectTimer);
       reconnectTimer = null;
       online.reconnecting = false;
@@ -693,24 +703,76 @@
         return;
       }
       if (message.t === "error") {
-        emit({ type: "error", message: String(message.message || "Terjadi kesalahan koneksi.") });
+        var errorMessage = String(message.message || "Terjadi kesalahan koneksi.");
+        if (!online.isHost && !welcomed && online.phase === "joining") {
+          var failedCode = online.roomCode;
+          var failedName = online.myName;
+          var failedVisibility = online.visibility;
+          destroyTransport();
+          online.roomCode = failedCode;
+          online.myName = failedName;
+          online.visibility = failedVisibility;
+          online.phase = "idle";
+          emit({ type: "error", message: errorMessage, canRetry: failedVisibility !== "public", roomCode: failedCode, visibility: failedVisibility });
+          emitState();
+          return;
+        }
+        emit({ type: "error", message: errorMessage });
         return;
       }
 
       if (online.isHost) {
         if (message.t === "hello") {
-          online.opponentName = cleanName(message.name, "Pemain 2");
-          online.phase = "lobby";
-          resetReady();
-          send({
-            t: "welcome",
-            name: online.myName,
-            settings: online.settings,
-            hostReady: online.myReady,
-            guestReady: online.opponentReady
-          });
-          emit({ type: "opponent-joined", opponentName: online.opponentName });
-          emitState();
+          if (helloReceived) return;
+          helloReceived = true;
+          if (pendingHelloTimer !== null) clearTimer(pendingHelloTimer);
+          pendingHelloTimer = null;
+          var guestName = cleanName(message.name, "Pemain 2");
+          var acceptGuest = function () {
+            if (!online.conn || !online.connected || online.phase !== "waiting") return;
+            online.opponentName = guestName;
+            online.phase = "lobby";
+            resetReady();
+            send({
+              t: "welcome",
+              name: online.myName,
+              settings: online.settings,
+              hostReady: online.myReady,
+              guestReady: online.opponentReady
+            });
+            emit({ type: "opponent-joined", opponentName: online.opponentName, visibility: online.visibility });
+            emitState();
+          };
+          var rejectGuest = function (reason) {
+            var conn = online.conn;
+            try {
+              if (conn) conn.send(JSON.stringify({ t: "error", message: reason }));
+            } catch (e) {}
+            online.conn = null;
+            online.connected = false;
+            helloReceived = false;
+            online.phase = "waiting";
+            setTimer(function () { try { if (conn) conn.close(); } catch (e) {} }, 50);
+            emit({ type: "public-claim-rejected", message: reason, visibility: online.visibility });
+            emitState();
+          };
+          if (online.visibility === "public") {
+            if (typeof opts.verifyPublicClaim !== "function") {
+              rejectGuest("Reservasi room publik tidak dapat diverifikasi.");
+              return;
+            }
+            Promise.resolve()
+              .then(function () { return opts.verifyPublicClaim(String(message.claimId || "")); })
+              .then(function (valid) {
+                if (valid) acceptGuest();
+                else rejectGuest("Reservasi room publik tidak valid atau sudah kedaluwarsa.");
+              })
+              .catch(function () {
+                rejectGuest("Reservasi room publik tidak dapat diverifikasi.");
+              });
+          } else {
+            acceptGuest();
+          }
           return;
         }
         if (message.t === "ready") {
@@ -735,6 +797,7 @@
 
       // Tamu.
       if (message.t === "welcome") {
+        welcomed = true;
         online.opponentName = cleanName(message.name, "Pemain 1");
         online.settings = sanitizeSettings(message.settings, online.settings);
         online.opponentReady = Boolean(message.hostReady);
@@ -807,6 +870,7 @@
 
       if (online.isHost) {
         // Room host tetap hidup; host dapat mengundang pemain lain.
+        helloReceived = false;
         var conn = online.conn;
         online.conn = null;
         online.connected = false;
@@ -832,7 +896,18 @@
         clearJoinTimers();
         online.connected = true;
         if (!online.isHost) {
-          send({ t: "hello", name: online.myName });
+          send({ t: "hello", name: online.myName, claimId: joinClaimId || undefined });
+        } else if (!helloReceived) {
+          if (pendingHelloTimer !== null) clearTimer(pendingHelloTimer);
+          pendingHelloTimer = setTimer(function () {
+            if (online.conn !== conn || helloReceived) return;
+            online.conn = null;
+            online.connected = false;
+            online.phase = "waiting";
+            try { conn.close(); } catch (e) {}
+            emit({ type: "pending-guest-timeout", visibility: online.visibility });
+            emitState();
+          }, Number(opts.helloTimeoutMs) || 5000);
         }
         emit({ type: "connected", isHost: online.isHost, roomCode: online.roomCode });
         emitState();
@@ -846,6 +921,14 @@
       conn.on("close", function () {
         if (online.conn !== conn) return;
         online.connected = false;
+        if (online.isHost && !helloReceived && online.phase === "waiting") {
+          if (pendingHelloTimer !== null) clearTimer(pendingHelloTimer);
+          pendingHelloTimer = null;
+          online.conn = null;
+          emit({ type: "pending-guest-left", visibility: online.visibility });
+          emitState();
+          return;
+        }
         if (online.phase !== "idle") {
           handleOpponentLeft(online.isHost ? "Lawan terputus dari room." : "Koneksi ke host terputus.");
         }
@@ -868,7 +951,7 @@
         } else {
           openedOnce = true;
           online.phase = online.connected ? "lobby" : "waiting";
-          emit({ type: "waiting", roomCode: online.roomCode });
+          emit({ type: "waiting", roomCode: online.roomCode, visibility: online.visibility, settings: online.settings, myName: online.myName });
           emitState();
         }
       });
@@ -877,7 +960,7 @@
           try { conn.close(); } catch (e) {}
           return;
         }
-        if (online.conn && online.connected) {
+        if (online.conn) {
           // Room penuh. Beri tahu sebentar, lalu tutup.
           try {
             conn.on("open", function () {
@@ -907,13 +990,15 @@
       });
     }
 
-    online.createRoom = function (name, settings) {
+    online.createRoom = function (name, settings, options) {
       if (!peerReady()) {
         emit({ type: "error", message: "PeerJS tidak dapat dimuat. Periksa internet, lalu muat ulang halaman." });
         return false;
       }
       online.leave(true);
       online.isHost = true;
+      online.visibility = options && options.visibility === "public" ? "public" : "private";
+      joinClaimId = "";
       online.myName = cleanName(name, "Pemain 1");
       online.opponentName = "";
       online.settings = sanitizeSettings(settings, online.settings);
@@ -931,7 +1016,7 @@
       return true;
     };
 
-    online.joinRoom = function (code, name) {
+    online.joinRoom = function (code, name, options) {
       if (!peerReady()) {
         emit({ type: "error", message: "PeerJS tidak dapat dimuat. Periksa internet, lalu muat ulang halaman." });
         return false;
@@ -943,6 +1028,8 @@
       }
       online.leave(true);
       online.isHost = false;
+      online.visibility = options && options.visibility === "public" ? "public" : "private";
+      joinClaimId = options && options.claimId ? String(options.claimId) : "";
       online.myName = cleanName(name, "Pemain 2");
       online.opponentName = "";
       online.roomCode = clean;
@@ -997,8 +1084,8 @@
     };
 
     online.retryJoin = function () {
-      if (!online.roomCode || online.isHost) return false;
-      return online.joinRoom(online.roomCode, online.myName);
+      if (!online.roomCode || online.isHost || online.visibility === "public") return false;
+      return online.joinRoom(online.roomCode, online.myName, { visibility: "private" });
     };
 
     online.updateSettings = function (settings) {
@@ -1083,10 +1170,12 @@
       resetReady();
       destroyTransport();
       online.phase = "idle";
+      online.visibility = "private";
+      joinClaimId = "";
       online.roomCode = "";
       online.opponentName = "";
       online.connected = false;
-      if (hadRoom && !quiet) emit({ type: "left" });
+      if (hadRoom && !quiet) emit({ type: "left", visibility: online.visibility });
       emitState();
     };
 
@@ -1106,6 +1195,7 @@
         isHost: online.isHost,
         connected: online.connected,
         phase: online.phase,
+        visibility: online.visibility,
         roomCode: online.roomCode,
         myName: online.myName,
         opponentName: online.opponentName,
@@ -1154,6 +1244,7 @@
   [
     "btn-multiplayer", "multiplayer-backdrop", "multiplayer-panel", "btn-close-multiplayer",
     "mp-name", "btn-mp-create", "mp-join-code", "btn-mp-join", "mp-status", "mp-room-box",
+    "mp-public-room-box", "btn-mp-refresh-public", "mp-public-status", "mp-public-list",
     "mp-room-code", "mp-invite-link", "btn-mp-copy", "mp-players", "mp-my-name", "mp-my-ready",
     "mp-opponent-name", "mp-opponent-ready", "mp-direction", "mp-level", "mp-mode",
     "mp-duration", "btn-mp-ready", "btn-mp-leave", "btn-mp-retry", "race-hud",
@@ -1171,6 +1262,14 @@
   var raceEndsAtLocal = 0;
   var raceStartsAtLocal = 0;
   var lastJoinCode = "";
+  var activeMpTab = "public";
+  var publicRooms = [];
+  var publicRoomsLoaded = false;
+  var directorySocket = null;
+  var directoryPollTimer = null;
+  var directoryHost = null; // {roomId, hostToken, heartbeatTimer}
+  var pendingPublicClaim = null; // {roomId, claimId}
+  var publishingPublicRoom = false;
   var progressAnimator = createProgressAnimator({
     reducedMotion: Boolean(
       global.matchMedia && global.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -1196,6 +1295,13 @@
     buildQueue: function (settings, seed) {
       return app.buildRaceQueue(settings, seed, 200);
     },
+    verifyPublicClaim: function (claimId) {
+      if (!directoryHost || !claimId) return Promise.resolve(false);
+      return directoryFetch("/rooms/" + encodeURIComponent(directoryHost.roomId) + "/verify-claim", {
+        hostToken: directoryHost.hostToken,
+        claimId: claimId
+      }).then(function () { return true; }).catch(function () { return false; });
+    },
     onEvent: handleOnlineEvent
   });
 
@@ -1205,6 +1311,282 @@
     els["mp-status"].classList.toggle("is-error", Boolean(isError));
   }
 
+
+  function directoryUrl() {
+    return String(global.KOSFLY_ROOM_DIRECTORY_URL || "").trim().replace(/\/+$/, "");
+  }
+
+  function deviceToken() {
+    var key = "kosfly-device-token";
+    try {
+      var existing = global.localStorage && global.localStorage.getItem(key);
+      if (existing) return existing;
+      var bytes = new Uint8Array(24);
+      if (global.crypto && global.crypto.getRandomValues) global.crypto.getRandomValues(bytes);
+      else for (var i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+      var token = Array.from(bytes).map(function (byte) {
+        return byte.toString(16).padStart(2, "0");
+      }).join("");
+      if (global.localStorage) global.localStorage.setItem(key, token);
+      return token;
+    } catch (e) {
+      return "device-" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+    }
+  }
+
+  function directoryFetch(path, body, keepalive) {
+    var base = directoryUrl();
+    if (!base) {
+      var missing = new Error("Room publik belum aktif. Backend direktori belum dideploy.");
+      missing.code = "DIRECTORY_NOT_CONFIGURED";
+      return Promise.reject(missing);
+    }
+    var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, 8000) : null;
+    return fetch(base + path, {
+      method: body === undefined ? "GET" : "POST",
+      headers: body === undefined ? {} : { "content-type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      keepalive: Boolean(keepalive),
+      signal: controller ? controller.signal : undefined
+    }).then(function (response) {
+      return response.json().catch(function () { return {}; }).then(function (data) {
+        if (!response.ok) {
+          var error = new Error(
+            data && data.error && data.error.message
+              ? data.error.message
+              : "Direktori room publik tidak dapat dihubungi."
+          );
+          error.code = data && data.error && data.error.code;
+          error.status = response.status;
+          throw error;
+        }
+        return data;
+      });
+    }).finally(function () {
+      if (timer) clearTimeout(timer);
+    });
+  }
+
+  function setPublicStatus(message, isError) {
+    if (!els["mp-public-status"]) return;
+    els["mp-public-status"].textContent = message || "";
+    els["mp-public-status"].classList.toggle("is-error", Boolean(isError));
+  }
+
+  function settingLabel(settings) {
+    var direction = settings.direction === "en-id" ? "Ke Indonesia" : "Ke Inggris";
+    var level = settings.level === 3 ? "Akademik" : (settings.level === 2 ? "Menengah" : "Dasar");
+    var mode = settings.mode === "tanpa" ? "Tanpa Terjemahan" : "Dengan Terjemahan";
+    return direction + " · " + level + " · " + mode + " · " + settings.durationSec + " detik";
+  }
+
+  function ageLabel(room) {
+    var age = Math.max(0, Number(room.ageSec) || 0);
+    if (age < 5) return "baru saja";
+    if (age < 60) return age + " detik lalu";
+    return Math.floor(age / 60) + " menit lalu";
+  }
+
+  function renderPublicRooms() {
+    var list = els["mp-public-list"];
+    if (!list) return;
+    list.textContent = "";
+    if (!directoryUrl()) {
+      setPublicStatus("Room publik belum aktif. Backend direktori belum dideploy. Room privat tetap dapat digunakan.", true);
+      return;
+    }
+    if (!publicRoomsLoaded) {
+      setPublicStatus("Memuat room publik…");
+      return;
+    }
+    if (!publicRooms.length) {
+      setPublicStatus("Belum ada room publik yang menunggu. Buat room publik atau bagikan room privat.");
+      return;
+    }
+    setPublicStatus(publicRooms.length + " room publik sedang menunggu lawan.");
+    publicRooms.forEach(function (room) {
+      var card = document.createElement("article");
+      card.className = "mp-public-card";
+      var text = document.createElement("div");
+      text.className = "mp-public-card-text";
+      var title = document.createElement("b");
+      title.textContent = room.hostName || "Pemain";
+      var detail = document.createElement("span");
+      detail.textContent = settingLabel(sanitizeSettings(room.settings));
+      var age = document.createElement("small");
+      age.textContent = "Menunggu · " + ageLabel(room);
+      text.append(title, detail, age);
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "again mp-public-join";
+      button.textContent = "Gabung";
+      button.disabled = online.phase !== "idle";
+      button.addEventListener("click", function () { joinPublicRoom(room); });
+      card.append(text, button);
+      list.appendChild(card);
+    });
+  }
+
+  function refreshPublicRooms() {
+    if (!directoryUrl()) {
+      publicRooms = [];
+      publicRoomsLoaded = false;
+      renderPublicRooms();
+      return Promise.resolve([]);
+    }
+    return directoryFetch("/rooms").then(function (data) {
+      publicRooms = Array.isArray(data.rooms) ? data.rooms : [];
+      publicRoomsLoaded = true;
+      renderPublicRooms();
+      return publicRooms;
+    }).catch(function (error) {
+      publicRoomsLoaded = true;
+      publicRooms = [];
+      renderPublicRooms();
+      setPublicStatus(error.message || "Room publik tidak dapat dimuat.", true);
+      return [];
+    });
+  }
+
+  function stopDirectoryFeed() {
+    if (directoryPollTimer !== null) clearInterval(directoryPollTimer);
+    directoryPollTimer = null;
+    if (directorySocket) {
+      try { directorySocket.close(); } catch (e) {}
+      directorySocket = null;
+    }
+  }
+
+  function startDirectoryFeed() {
+    if (!panelOpen || activeMpTab !== "public" || online.phase !== "idle" || !directoryUrl()) return;
+    if (directorySocket || directoryPollTimer !== null) return;
+    refreshPublicRooms();
+    if (typeof WebSocket === "undefined") {
+      directoryPollTimer = setInterval(function () {
+        if (panelOpen && document.visibilityState === "visible") refreshPublicRooms();
+      }, 15000);
+      return;
+    }
+    try {
+      var wsUrl = directoryUrl().replace(/^http:/, "ws:").replace(/^https:/, "wss:") + "/ws";
+      directorySocket = new WebSocket(wsUrl);
+      directorySocket.addEventListener("message", function (event) {
+        try {
+          var data = JSON.parse(event.data);
+          if (data.type === "rooms" && Array.isArray(data.rooms)) {
+            publicRooms = data.rooms;
+            publicRoomsLoaded = true;
+            renderPublicRooms();
+          }
+        } catch (e) {}
+      });
+      directorySocket.addEventListener("close", function () {
+        directorySocket = null;
+        if (panelOpen && activeMpTab === "public" && online.phase === "idle" && directoryPollTimer === null) {
+          directoryPollTimer = setInterval(function () {
+            if (panelOpen && document.visibilityState === "visible") refreshPublicRooms();
+          }, 15000);
+        }
+      });
+      directorySocket.addEventListener("error", function () {
+        try { directorySocket.close(); } catch (e) {}
+      });
+    } catch (e) {
+      directorySocket = null;
+      directoryPollTimer = setInterval(function () {
+        if (panelOpen && document.visibilityState === "visible") refreshPublicRooms();
+      }, 15000);
+    }
+  }
+
+  function heartbeatDirectory(status) {
+    if (!directoryHost) return Promise.resolve(false);
+    return directoryFetch("/rooms/" + encodeURIComponent(directoryHost.roomId) + "/heartbeat", {
+      hostToken: directoryHost.hostToken,
+      hostName: online.myName,
+      settings: online.settings,
+      status: status || (online.phase === "waiting" ? "waiting" : online.phase)
+    }).then(function () { return true; }).catch(function () { return false; });
+  }
+
+  function closeDirectoryRoom(keepalive) {
+    if (!directoryHost) return Promise.resolve(false);
+    var host = directoryHost;
+    directoryHost = null;
+    if (host.heartbeatTimer) clearInterval(host.heartbeatTimer);
+    return directoryFetch("/rooms/" + encodeURIComponent(host.roomId) + "/close", {
+      hostToken: host.hostToken
+    }, keepalive).then(function () { return true; }).catch(function () { return false; });
+  }
+
+  function publishPublicRoom() {
+    if (online.visibility !== "public" || !online.isHost || online.phase !== "waiting") return;
+    if (directoryHost || publishingPublicRoom) return;
+    publishingPublicRoom = true;
+    setStatus("Mendaftarkan room publik…");
+    directoryFetch("/rooms", {
+      code: online.roomCode,
+      hostName: online.myName,
+      settings: online.settings,
+      deviceToken: deviceToken()
+    }).then(function (data) {
+      publishingPublicRoom = false;
+      if (online.phase !== "waiting" || online.visibility !== "public") {
+        return directoryFetch("/rooms/" + encodeURIComponent(data.room.roomId) + "/close", {
+          hostToken: data.hostToken
+        }).catch(function () {});
+      }
+      directoryHost = {
+        roomId: data.room.roomId,
+        hostToken: data.hostToken,
+        heartbeatTimer: setInterval(function () { heartbeatDirectory(); }, 15000)
+      };
+      setStatus("Room publik terdaftar. Menunggu lawan bergabung.");
+      renderPanel();
+    }).catch(function (error) {
+      publishingPublicRoom = false;
+      setStatus(error.message || "Room publik gagal didaftarkan.", true);
+      online.leave(true);
+      app.setLobbyLocked(false);
+      renderPanel();
+    });
+  }
+
+  function releasePendingClaim() {
+    if (!pendingPublicClaim) return Promise.resolve(false);
+    var claim = pendingPublicClaim;
+    pendingPublicClaim = null;
+    return directoryFetch("/rooms/" + encodeURIComponent(claim.roomId) + "/release", {
+      claimId: claim.claimId
+    }).then(function () { return true; }).catch(function () { return false; });
+  }
+
+  function joinPublicRoom(room) {
+    if (online.phase !== "idle") return;
+    var name = cleanName(els["mp-name"].value, "");
+    if (name.length < 2) {
+      setStatus("Isi nama pemain minimal 2 karakter sebelum bergabung.", true);
+      els["mp-name"].focus({ preventScroll: true });
+      return;
+    }
+    setStatus("Memesan kursi di room " + room.hostName + "…");
+    directoryFetch("/rooms/" + encodeURIComponent(room.roomId) + "/claim", {
+      deviceToken: deviceToken()
+    }).then(function (data) {
+      pendingPublicClaim = { roomId: data.roomId, claimId: data.claimId };
+      lastJoinCode = "";
+      stopDirectoryFeed();
+      if (!online.joinRoom(data.code, name, { visibility: "public", claimId: data.claimId })) {
+        releasePendingClaim();
+      }
+      renderPanel();
+    }).catch(function (error) {
+      setStatus(error.message || "Room publik tidak dapat dimasuki.", true);
+      refreshPublicRooms();
+    });
+  }
+
   function openPanel() {
     if (online.phase === "idle") online.settings = sanitizeSettings(app.getSoloSettings());
     panelOpen = true;
@@ -1212,11 +1594,13 @@
     els["multiplayer-panel"].hidden = false;
     els["btn-multiplayer"].setAttribute("aria-expanded", "true");
     renderPanel();
-    if (els["mp-name"]) els["mp-name"].focus({ preventScroll: true });
+    startDirectoryFeed();
+    if (els["mp-name"] && online.phase === "idle") els["mp-name"].focus({ preventScroll: true });
   }
 
   function closePanel() {
     panelOpen = false;
+    stopDirectoryFeed();
     els["multiplayer-backdrop"].hidden = true;
     els["multiplayer-panel"].hidden = true;
     els["btn-multiplayer"].setAttribute("aria-expanded", "false");
@@ -1251,7 +1635,21 @@
     els["btn-mp-join"].disabled = inRoom;
     els["mp-join-code"].disabled = inRoom;
     els["mp-name"].disabled = inRoom;
-    els["mp-room-box"].hidden = !state.roomCode;
+    document.querySelectorAll("[data-mp-tab]").forEach(function (tab) {
+      var selected = tab.getAttribute("data-mp-tab") === activeMpTab;
+      tab.classList.toggle("active", selected);
+      tab.setAttribute("aria-selected", selected ? "true" : "false");
+      tab.disabled = inRoom;
+    });
+    document.querySelectorAll("[data-mp-panel]").forEach(function (panel) {
+      panel.hidden = inRoom || panel.getAttribute("data-mp-panel") !== activeMpTab;
+    });
+    var settingsBox = document.querySelector(".mp-settings");
+    if (settingsBox) settingsBox.hidden = !(inRoom || activeMpTab === "create");
+    var settingsNote = document.querySelector(".mp-settings-note");
+    if (settingsNote) settingsNote.hidden = !(inRoom || activeMpTab === "create");
+    els["mp-public-room-box"].hidden = !(inRoom && state.isHost && state.visibility === "public");
+    els["mp-room-box"].hidden = !(state.roomCode && state.visibility === "private");
     els["mp-room-code"].textContent = state.roomCode || "-";
     els["mp-invite-link"].value = state.roomCode ? online.inviteLink() : "";
     els["mp-players"].hidden = !inRoom;
@@ -1264,7 +1662,7 @@
     els["btn-mp-ready"].hidden = !(state.connected && (state.phase === "lobby" || state.phase === "result"));
     els["btn-mp-ready"].textContent = state.myReady ? "Batalkan Siap" : "Siap";
     els["btn-mp-leave"].hidden = !inRoom;
-    els["btn-mp-retry"].hidden = !(lastJoinCode && state.phase === "idle");
+    els["btn-mp-retry"].hidden = !(lastJoinCode && state.phase === "idle" && state.visibility !== "public");
     els["btn-multiplayer"].classList.toggle("is-active-room", inRoom);
   }
 
@@ -1402,14 +1800,18 @@
 
   function handleOnlineEvent(event) {
     if (event.type === "waiting") {
-      setStatus("Room dibuat. Bagikan kode atau tautan undangan kepada lawan.");
+      stopDirectoryFeed();
+      if (event.visibility === "public") publishPublicRoom();
+      else setStatus("Room privat dibuat. Bagikan kode atau tautan undangan kepada lawan.");
       app.setLobbyLocked(true);
     } else if (event.type === "connected") {
       setStatus(online.isHost ? "Lawan terhubung. Menunggu nama lawan." : "Terhubung ke host.");
       app.setLobbyLocked(true);
     } else if (event.type === "opponent-joined") {
+      heartbeatDirectory("lobby");
       setStatus(event.opponentName + " bergabung. Atur lomba, lalu kedua pemain menekan Siap.");
     } else if (event.type === "joined") {
+      pendingPublicClaim = null;
       setStatus("Berhasil bergabung. Host menentukan pengaturan lomba.");
       app.applySettings(event.settings);
       app.setLobbyLocked(true);
@@ -1417,6 +1819,7 @@
       app.applySettings(event.settings);
       if (event.phase !== "idle") app.setLobbyLocked(true);
     } else if (event.type === "race-start") {
+      closeDirectoryRoom(false);
       closePanel();
       els["race-result"].hidden = true;
       app.applySettings(event.settings, { preview: false });
@@ -1443,17 +1846,30 @@
       showResult(event);
     } else if (event.type === "opponent-left") {
       leaveRoomToSolo(event.message + " Room masih terbuka untuk lawan lain.");
+      if (online.visibility === "public") {
+        closeDirectoryRoom(false).then(function () { publishPublicRoom(); });
+      }
       openPanel();
     } else if (event.type === "host-left") {
+      releasePendingClaim();
       leaveRoomToSolo(event.message);
       openPanel();
     } else if (event.type === "left") {
+      closeDirectoryRoom(false);
+      releasePendingClaim();
       leaveRoomToSolo("Anda keluar dari room.");
+    } else if (event.type === "pending-guest-left" || event.type === "pending-guest-timeout") {
+      if (event.visibility === "public") heartbeatDirectory("waiting");
+      setStatus("Calon lawan terputus. Room kembali menunggu.");
+    } else if (event.type === "public-claim-rejected") {
+      heartbeatDirectory("waiting");
+      setStatus("Reservasi calon lawan tidak valid. Room kembali menunggu.", true);
     } else if (event.type === "peer-disconnected") {
       setStatus("Koneksi sinyal terputus. Mencoba menyambung kembali.", true);
     } else if (event.type === "peer-reconnected") {
       setStatus("Koneksi sinyal tersambung kembali.");
     } else if (event.type === "error") {
+      if (event.visibility === "public") releasePendingClaim();
       if (event.canRetry && event.roomCode) lastJoinCode = event.roomCode;
       setStatus(event.message, true);
       if (online.phase === "idle") app.setLobbyLocked(false);
@@ -1469,18 +1885,51 @@
   els["btn-close-multiplayer"].addEventListener("click", closePanel);
   els["multiplayer-backdrop"].addEventListener("click", closePanel);
 
+  document.querySelectorAll("[data-mp-tab]").forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      activeMpTab = tab.getAttribute("data-mp-tab") || "public";
+      if (activeMpTab === "public") startDirectoryFeed();
+      else stopDirectoryFeed();
+      renderPanel();
+    });
+  });
+  document.querySelectorAll('input[name="mp-visibility"]').forEach(function (radio) {
+    radio.addEventListener("change", function () {
+      els["btn-mp-create"].textContent = radio.value === "public" && radio.checked
+        ? "Buat Room Publik"
+        : "Buat Room Privat";
+    });
+  });
+  if (els["btn-mp-refresh-public"]) {
+    els["btn-mp-refresh-public"].addEventListener("click", refreshPublicRooms);
+  }
+
   els["btn-mp-create"].addEventListener("click", function () {
     lastJoinCode = "";
+    var visibilityInput = document.querySelector('input[name="mp-visibility"]:checked');
+    var visibility = visibilityInput && visibilityInput.value === "public" ? "public" : "private";
+    if (visibility === "public") {
+      if (!directoryUrl()) {
+        setStatus("Room publik belum aktif. Backend direktori belum dideploy. Room privat tetap dapat digunakan.", true);
+        return;
+      }
+      if (cleanName(els["mp-name"].value, "").length < 2) {
+        setStatus("Isi nama pemain minimal 2 karakter untuk room publik.", true);
+        els["mp-name"].focus({ preventScroll: true });
+        return;
+      }
+    }
     var settings = currentFormSettings();
     app.applySettings(settings);
-    online.createRoom(els["mp-name"].value, settings);
+    stopDirectoryFeed();
+    online.createRoom(els["mp-name"].value, settings, { visibility: visibility });
     renderPanel();
   });
 
   function joinFromForm() {
     var code = cleanCode(els["mp-join-code"].value);
     lastJoinCode = code;
-    online.joinRoom(code, els["mp-name"].value);
+    online.joinRoom(code, els["mp-name"].value, { visibility: "private" });
     renderPanel();
   }
   els["btn-mp-join"].addEventListener("click", joinFromForm);
@@ -1502,6 +1951,7 @@
       var settings = currentFormSettings();
       app.applySettings(settings);
       online.updateSettings(settings);
+      heartbeatDirectory();
       renderPanel();
     });
   });
@@ -1511,6 +1961,8 @@
     renderPanel();
   });
   els["btn-mp-leave"].addEventListener("click", function () {
+    closeDirectoryRoom(false);
+    releasePendingClaim();
     online.leave(false);
     closePanel();
   });
@@ -1539,6 +1991,7 @@
     renderPanel();
   });
   els["btn-race-leave"].addEventListener("click", function () {
+    closeDirectoryRoom(false);
     online.leave(false);
     closePanel();
   });
@@ -1553,8 +2006,15 @@
     if (document.visibilityState === "visible" && !els["race-hud"].hidden) {
       hudScheduler.wake(true);
     }
+    if (document.visibilityState === "visible") startDirectoryFeed();
   });
   global.addEventListener("beforeunload", function () {
+    closeDirectoryRoom(true);
+    if (pendingPublicClaim && directoryUrl()) {
+      directoryFetch("/rooms/" + encodeURIComponent(pendingPublicClaim.roomId) + "/release", {
+        claimId: pendingPublicClaim.claimId
+      }, true).catch(function () {});
+    }
     online.leave(false);
   });
 
@@ -1568,6 +2028,7 @@
   if (joinParam) {
     lastJoinCode = joinParam;
     els["mp-join-code"].value = joinParam;
+    activeMpTab = "code";
     setStatus("Kode undangan terisi. Isi nama Anda, lalu tekan Gabung Room.");
     openPanel();
   }
