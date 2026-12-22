@@ -104,6 +104,9 @@
   let totalChars = 0;
   let missed = [];
   let finished = false;
+  let raceState = null;
+  let lobbyLocked = false;
+  let raceCompletedWords = 0;
   let tabPressed = false;
   let activeLine = -1;
   let currentScrollY = -1;
@@ -138,6 +141,23 @@
     const copy = [...arr];
     for (let i = copy.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function seededShuffle(arr, seed) {
+    const copy = [...arr];
+    let state = (Number(seed) >>> 0) || 0x9e3779b9;
+    const random = () => {
+      state += 0x6d2b79f5;
+      let t = state;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
       [copy[i], copy[j]] = [copy[j], copy[i]];
     }
     return copy;
@@ -1104,7 +1124,7 @@
   }
 
   function ensureTimer() {
-    if (startedAt !== null) return;
+    if (raceState || startedAt !== null) return;
     startedAt = Date.now();
     timerId = setInterval(() => {
       const timeText = fmtTime(Date.now() - startedAt);
@@ -1123,6 +1143,10 @@
   }
 
   function finish() {
+    if (raceState) {
+      finishRace();
+      return;
+    }
     cancelTypingRender();
     finished = true;
     flushCollectionState();
@@ -1184,8 +1208,9 @@
     }
 
     if (t.isWordEnd) {
+      raceCompletedWords++;
       const completedWord = queue[t.wordIdx];
-      if (completedWord) {
+      if (completedWord && !raceState) {
         recordCompletedWord(completedWord.id);
       }
       if (!wordFailed[t.wordIdx]) {
@@ -1201,14 +1226,21 @@
 
     if (tIdx >= tokens.length) {
       renderWord(prevIdx);
-      finish();
+      if (raceState) {
+        notifyRaceProgress(true);
+        finishRace();
+      } else {
+        finish();
+      }
     } else {
       pauseBlink();
       renderTypingSync([prevIdx, tIdx]);
+      if (raceState) notifyRaceProgress(true);
     }
   }
 
-  function start(reuseQueue = false, customQueue = null) {
+  function start(reuseQueue = false, customQueue = null, options = {}) {
+    if (raceState && !options.race) return;
     cancelTypingRender();
     initialStartDone = true;
     if (resizeTimerId !== null) {
@@ -1267,9 +1299,9 @@
 
     cancelCaretMotion();
     if (hasCustomQueue) {
-      sessionIsRetryMissed = true;
+      sessionIsRetryMissed = !options.race;
       sessionSource = wordSource;
-      queue = shuffle(customQueue);
+      queue = options.exactOrder ? [...customQueue] : shuffle(customQueue);
     } else if (!isReusingExisting) {
       sessionIsRetryMissed = false;
       sessionSource = wordSource;
@@ -1283,6 +1315,7 @@
     typed = "";
     startedAt = null;
     correctWords = 0;
+    raceCompletedWords = 0;
     correctChars = 0;
     totalChars = 0;
     missed = [];
@@ -1314,6 +1347,7 @@
 
   function handleChar(ch) {
     if (finished || !tokens[tIdx]) return;
+    if (raceState && (Date.now() < raceState.startAtLocal || Date.now() >= raceState.endsAtLocal)) return;
     if (ch === " ") {
       if (typed.length === 0) return;
       ensureTimer();
@@ -1337,6 +1371,7 @@
 
   document.addEventListener("keydown", e => {
     if (e.isComposing) return;
+    if (e.target && e.target.closest && e.target.closest("#multiplayer-panel, #race-result")) return;
 
     if (practiceModeOpen) {
       if (e.key === "Escape") {
@@ -1364,6 +1399,10 @@
     }
 
     if (e.key === "Tab") {
+      if (raceState || lobbyLocked) {
+        e.preventDefault();
+        return;
+      }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       e.preventDefault();
       if (!e.repeat) {
@@ -1383,6 +1422,7 @@
     }
 
     if (finished) {
+      if (raceState || lobbyLocked) return;
       if (e.key === "Enter" && !(e.ctrlKey || e.metaKey || e.altKey)) {
         e.preventDefault();
         start(false);
@@ -1415,6 +1455,7 @@
     if (e.key === "Enter") {
       e.preventDefault();
       if (typed.length === 0) return;
+      if (raceState && (Date.now() < raceState.startAtLocal || Date.now() >= raceState.endsAtLocal)) return;
       ensureTimer();
       commitToken();
       return;
@@ -1451,6 +1492,7 @@
     const val = inputEl.value;
     inputEl.value = "";
     if (!val || finished || bookOpen || practiceModeOpen) return;
+    if (raceState && (Date.now() < raceState.startAtLocal || Date.now() >= raceState.endsAtLocal)) return;
     deferTypingFlush = true;
     try {
       for (const ch of val) {
@@ -1462,6 +1504,176 @@
       flushRender();
     }
   });
+
+
+  function getRaceStats() {
+    const durationMs = raceState ? Math.max(1, raceState.endsAtLocal - raceState.startAtLocal) : 0;
+    const elapsedMs = raceState
+      ? Math.min(durationMs, Math.max(0, Date.now() - raceState.startAtLocal))
+      : 0;
+    const minutes = elapsedMs / 60000;
+    return {
+      score: correctChars,
+      correctChars,
+      totalChars,
+      correctWords,
+      completedWords: raceCompletedWords,
+      accuracy: totalChars > 0 ? correctChars / totalChars : 0,
+      wpm: minutes > 0 ? Math.round((correctChars / 5) / minutes) : 0
+    };
+  }
+
+  function notifyRaceProgress(force) {
+    if (!raceState || typeof raceState.onProgress !== "function") return;
+    raceState.onProgress(getRaceStats(), Boolean(force));
+  }
+
+  function stopRaceTimer() {
+    if (raceState && raceState.timerId !== null) {
+      clearInterval(raceState.timerId);
+      raceState.timerId = null;
+    }
+  }
+
+  function finishRace() {
+    if (!raceState || raceState.finished) return;
+    const currentRace = raceState;
+    // Huruf yang sudah diketik pada token terakhir tetap dihitung saat waktu habis.
+    const token = tokens[tIdx];
+    if (token && typed.length > 0 && tIdx < tokens.length) {
+      const result = evaluateChars(token, typed, true);
+      correctChars += result.correct;
+      totalChars += result.total;
+      typedHistory[tIdx] = typed;
+      if (!result.ok) wordFailed[token.wordIdx] = true;
+      if (token.isWordEnd) {
+        raceCompletedWords++;
+        if (!wordFailed[token.wordIdx]) correctWords++;
+      }
+      typed = "";
+      tIdx++;
+    }
+    currentRace.finished = true;
+    finished = true;
+    cancelTypingRender();
+    stopRaceTimer();
+    stopTimer();
+    cancelCaretMotion();
+    if (blinkTimerId !== null) {
+      clearTimeout(blinkTimerId);
+      blinkTimerId = null;
+    }
+    caretEl.classList.remove("blink");
+    isBlinking = false;
+    if (caretVisible) {
+      caretEl.style.display = "none";
+      caretVisible = false;
+    }
+    statTimeEl.textContent = "0:00";
+    gameEl.style.display = "none";
+    resultEl.style.display = "none";
+    const stats = getRaceStats();
+    if (typeof currentRace.onFinish === "function") currentRace.onFinish(stats);
+  }
+
+  function updateRaceClock() {
+    if (!raceState) return;
+    const nowMs = Date.now();
+    if (nowMs < raceState.startAtLocal) {
+      statTimeEl.textContent = fmtTime(raceState.endsAtLocal - raceState.startAtLocal);
+      return;
+    }
+    const remaining = Math.max(0, raceState.endsAtLocal - nowMs);
+    statTimeEl.textContent = fmtTime(remaining);
+    if (remaining <= 0) finishRace();
+  }
+
+  function buildRaceQueue(settings, seed, count = 200) {
+    const raceLevel = [1, 2, 3].includes(Number(settings && settings.level))
+      ? Number(settings.level)
+      : level;
+    const pool = allWords.filter(w => w.level === raceLevel);
+    if (!pool.length) return [];
+    const ids = [];
+    let cycle = 0;
+    while (ids.length < count) {
+      const shuffled = seededShuffle(pool, (Number(seed) >>> 0) + cycle * 0x9e3779b9);
+      for (const word of shuffled) {
+        ids.push(word.id);
+        if (ids.length >= count) break;
+      }
+      cycle++;
+    }
+    return ids;
+  }
+
+  function applySettings(settings, options = {}) {
+    if (!settings) return;
+    const nextDirection = settings.direction === "en-id" ? "en-id" : "id-en";
+    const nextLevel = [1, 2, 3].includes(Number(settings.level)) ? Number(settings.level) : level;
+    const nextMode = settings.mode === "tanpa" ? "tanpa" : "dengan";
+    const changed = nextDirection !== direction || nextLevel !== level || nextMode !== mode || wordSource !== "bank";
+    direction = nextDirection;
+    level = nextLevel;
+    mode = nextMode;
+    wordSource = "bank";
+    document.querySelectorAll("#direction-modes button").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.dir === direction);
+    });
+    syncPracticeModeControls();
+    syncLevelControls();
+    applyLevelFilter();
+    if (changed && !raceState && initialStartDone && options.preview !== false) start(false);
+  }
+
+  function setLobbyLocked(locked) {
+    lobbyLocked = Boolean(locked);
+    document.body.classList.toggle("lobby-locked", lobbyLocked);
+    const controls = document.querySelectorAll(
+      "#btn-practice-mode, #direction-modes button, #level-modes button, #modes button, #word-count-input, #btn-book"
+    );
+    controls.forEach(control => {
+      control.disabled = lobbyLocked;
+    });
+    if (lobbyLocked) closePracticeModePopover();
+  }
+
+  function startRace(config) {
+    const wordIds = Array.isArray(config && config.wordIds) ? config.wordIds : [];
+    const raceQueue = wordIds.map(id => vocabById.get(String(id).toLowerCase())).filter(Boolean);
+    if (!raceQueue.length) return false;
+    applySettings(config.settings);
+    raceState = {
+      startAtLocal: Number(config.startAtLocal) || Date.now(),
+      endsAtLocal: Number(config.endsAtLocal) || Date.now() + 60000,
+      onProgress: config.onProgress,
+      onFinish: config.onFinish,
+      timerId: null,
+      finished: false
+    };
+    start(false, raceQueue, { exactOrder: true, race: true });
+    finished = false;
+    startedAt = raceState.startAtLocal;
+    updateRaceClock();
+    raceState.timerId = setInterval(updateRaceClock, 100);
+    inputEl.focus({ preventScroll: true });
+    notifyRaceProgress(true);
+    return true;
+  }
+
+  function cancelRace(returnToSolo) {
+    if (raceState) {
+      stopRaceTimer();
+      raceState = null;
+    }
+    finished = false;
+    if (returnToSolo) {
+      start(false);
+    } else {
+      gameEl.style.display = "none";
+      resultEl.style.display = "none";
+    }
+  }
 
   function parseCustomWordCount(raw) {
     const trimmed = String(raw ?? "").trim();
@@ -1509,6 +1721,12 @@
 
   function updatePoolNotice() {
     if (!poolNoticeEl) return;
+    if (raceState) {
+      poolNoticeEl.textContent = "";
+      poolNoticeEl.hidden = true;
+      sessionCountPartial = false;
+      return;
+    }
     if (queue.length === 0) {
       poolNoticeEl.textContent = "";
       poolNoticeEl.hidden = true;
@@ -1791,7 +2009,10 @@
     if (
       e.target.closest("#btn-book") ||
       e.target.closest("#collection-panel") ||
-      e.target.closest("#word-count-input")
+      e.target.closest("#word-count-input") ||
+      e.target.closest("#btn-multiplayer") ||
+      e.target.closest("#multiplayer-panel") ||
+      e.target.closest("#race-result")
     ) return;
     inputEl.focus({ preventScroll: true });
   });
@@ -2199,6 +2420,19 @@
     });
   }
 
+  if (typeof window !== "undefined") {
+    window.KosFlyApp = {
+      getSoloSettings: () => ({ direction, level, mode, durationSec: 60 }),
+      applySettings,
+      setLobbyLocked,
+      buildRaceQueue,
+      startRace,
+      cancelRace,
+      getRaceStats,
+      isRaceActive: () => Boolean(raceState)
+    };
+  }
+
   // Ekspor pembantu untuk pengujian otomatis dan simulasi DOM.
   if (typeof window !== "undefined") {
     window.__TYPETRANSLATE__ = {
@@ -2248,7 +2482,11 @@
         collectionFilter,
         collectionStatusFilter,
         collectionSearchQuery,
-        bookOpen
+        bookOpen,
+        lobbyLocked,
+        raceActive: Boolean(raceState),
+        raceFinished: Boolean(raceState && raceState.finished),
+        raceStats: raceState ? getRaceStats() : null
       })
     };
   }
