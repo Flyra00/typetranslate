@@ -32,6 +32,19 @@
   const caretEl = el("caret");
   const inputEl = el("hidden-input");
   const statTimeEl = el("stat-time");
+  const statProgressEl = el("stat-progress");
+  const mobileSettingsBtnEl = el("btn-mobile-settings");
+  const mobileSettingsSummaryMainEl = el("mobile-settings-summary-main");
+  const mobileSettingsSummarySubEl = el("mobile-settings-summary-sub");
+  const mobileSettingsBackdropEl = el("mobile-settings-backdrop");
+  const mobileSettingsSheetEl = el("mobile-settings-sheet");
+  const mobileSettingsControlsEl = el("mobile-settings-controls");
+  const closeMobileSettingsBtnEl = el("btn-close-mobile-settings");
+  const mobileMultiplayerBtnEl = el("btn-mobile-multiplayer");
+  const settingsControlsHomeEl = el("settings-controls-home");
+  const settingsControlsEl = el("settings-controls");
+  const mobileRepeatBtnEl = el("btn-mobile-repeat");
+  const mobileNewBtnEl = el("btn-mobile-new");
   const promptLabelEl = el("prompt-label");
   const poolNoticeEl = el("pool-notice");
   const hintSynEl = el("hint-synonym");
@@ -87,6 +100,10 @@
   let collectionStatusFilter = "all";
   let collectionSearchQuery = "";
   let bookOpen = false;
+  let mobileSettingsOpen = false;
+  let keyboardOpen = false;
+  let keyboardBaselineHeight = 0;
+  let keyboardBlurTimerId = null;
   let queue = [];
   let tokens = [];
   let typedHistory = [];
@@ -178,6 +195,149 @@
       caretTweenDurationMs = CARET_TWEEN_DURATIONS[caretParam] || 100;
     }
   } catch (_) {}
+
+
+  const mobileLayoutQuery = typeof window.matchMedia === "function"
+    ? window.matchMedia("(max-width: 640px)")
+    : null;
+
+  function isMobileLayout() {
+    return Boolean(mobileLayoutQuery && mobileLayoutQuery.matches);
+  }
+
+  function updateMobileSummary() {
+    const modeLabel = mode === "tanpa" ? "Tanpa Terjemahan" : "Dengan Terjemahan";
+    const sourceLabel = wordSource === "unmemorized" ? "Belum Hafal" : LEVEL_LABELS[level];
+    const directionLabel = direction === "en-id" ? "Ke Indonesia" : "Ke Inggris";
+    if (mobileSettingsSummaryMainEl) {
+      mobileSettingsSummaryMainEl.textContent = `${modeLabel} · ${sourceLabel}`;
+    }
+    if (mobileSettingsSummarySubEl) {
+      mobileSettingsSummarySubEl.textContent = `${directionLabel} · ${total} kata`;
+    }
+  }
+
+  function updateProgress() {
+    if (!statProgressEl) return;
+    const completed = finished
+      ? queue.length
+      : Math.min(queue.length, tokens[tIdx] ? tokens[tIdx].wordIdx : queue.length);
+    statProgressEl.textContent = `${completed}/${queue.length || total} kata`;
+  }
+
+  function focusTypingInput() {
+    if (mobileSettingsOpen || bookOpen || practiceModeOpen) return;
+    if (inputEl && typeof inputEl.focus === "function") {
+      inputEl.focus({ preventScroll: true });
+    }
+  }
+
+  function placeSettingsControls() {
+    if (!settingsControlsEl) return;
+    const target = isMobileLayout() ? mobileSettingsControlsEl : settingsControlsHomeEl;
+    if (target && settingsControlsEl.parentNode !== target) {
+      target.appendChild(settingsControlsEl);
+    }
+    if (!isMobileLayout() && mobileSettingsOpen) closeMobileSettings({ restoreFocus: false });
+  }
+
+  function openMobileSettings() {
+    if (!isMobileLayout() || lobbyLocked || raceState) return;
+    closePracticeModePopover();
+    placeSettingsControls();
+    mobileSettingsOpen = true;
+    if (mobileSettingsBackdropEl) mobileSettingsBackdropEl.hidden = false;
+    if (mobileSettingsSheetEl) mobileSettingsSheetEl.hidden = false;
+    if (mobileSettingsBtnEl) mobileSettingsBtnEl.setAttribute("aria-expanded", "true");
+    document.body.classList.add("mobile-settings-open");
+    if (inputEl && typeof inputEl.blur === "function") inputEl.blur();
+    setKeyboardOpen(false);
+    if (closeMobileSettingsBtnEl && typeof closeMobileSettingsBtnEl.focus === "function") {
+      closeMobileSettingsBtnEl.focus({ preventScroll: true });
+    }
+  }
+
+  function closeMobileSettings({ restoreFocus = true } = {}) {
+    if (!mobileSettingsOpen) return;
+    mobileSettingsOpen = false;
+    closePracticeModePopover();
+    if (mobileSettingsBackdropEl) mobileSettingsBackdropEl.hidden = true;
+    if (mobileSettingsSheetEl) mobileSettingsSheetEl.hidden = true;
+    if (mobileSettingsBtnEl) mobileSettingsBtnEl.setAttribute("aria-expanded", "false");
+    document.body.classList.remove("mobile-settings-open");
+    updateMobileSummary();
+    if (restoreFocus && mobileSettingsBtnEl && typeof mobileSettingsBtnEl.focus === "function") {
+      mobileSettingsBtnEl.focus({ preventScroll: true });
+    }
+  }
+
+  function setKeyboardOpen(next) {
+    const value = Boolean(next && isMobileLayout());
+    if (value === keyboardOpen) return;
+    keyboardOpen = value;
+    document.body.classList.toggle("keyboard-open", keyboardOpen);
+    // Header menyusut dengan transisi; anchor input dihitung ulang setelahnya
+    // agar tidak mengejar layout di tengah animasi.
+    setTimeout(() => positionHiddenInput(true), 190);
+  }
+
+  function updateViewportState() {
+    const vv = typeof window !== "undefined" ? window.visualViewport : null;
+    const visualHeight = vv && Number(vv.height) > 0
+      ? Number(vv.height)
+      : Number(window.innerHeight) || 0;
+    if (visualHeight > 0 && document.body && document.body.style) {
+      if (typeof document.body.style.setProperty === "function") {
+        document.body.style.setProperty("--visual-height", `${Math.round(visualHeight)}px`);
+      } else {
+        document.body.style["--visual-height"] = `${Math.round(visualHeight)}px`;
+      }
+    }
+    if (!isMobileLayout()) {
+      keyboardBaselineHeight = visualHeight;
+      setKeyboardOpen(false);
+      return;
+    }
+    const inputFocused = document.activeElement === inputEl;
+    if (!inputFocused && visualHeight > keyboardBaselineHeight) {
+      keyboardBaselineHeight = visualHeight;
+    }
+    const layoutHeight = Number(window.innerHeight) || keyboardBaselineHeight || visualHeight;
+    const shrunkBy = Math.max(
+      keyboardBaselineHeight - visualHeight,
+      layoutHeight - visualHeight
+    );
+    setKeyboardOpen(inputFocused && shrunkBy > 120);
+  }
+
+  function positionHiddenInput(force = false) {
+    if (!inputEl || !wrapperEl || !isMobileLayout()) return;
+    // Offset chain, bukan getBoundingClientRect: jalur ketik tetap 0 rect.
+    let left = 0;
+    let top = 0;
+    let node = wrapperEl;
+    while (node) {
+      left += Number(node.offsetLeft) || 0;
+      top += Number(node.offsetTop) || 0;
+      node = node.offsetParent || null;
+    }
+    const scrollX = Number(window.scrollX) || 0;
+    const scrollY = Number(window.scrollY) || 0;
+    const vv = window.visualViewport;
+    const vvLeft = vv ? Number(vv.offsetLeft) || 0 : 0;
+    const vvTop = vv ? Number(vv.offsetTop) || 0 : 0;
+    const nextLeft = Math.max(0, Math.round(left - scrollX - vvLeft + caretTargetX));
+    const nextTop = Math.max(0, Math.round(
+      top - scrollY - vvTop + caretTargetY - scrollVisualY
+    ));
+    if (force || inputEl.style.left !== `${nextLeft}px`) {
+      inputEl.style.left = `${nextLeft}px`;
+    }
+    if (force || inputEl.style.top !== `${nextTop}px`) {
+      inputEl.style.top = `${nextTop}px`;
+    }
+    inputEl.style.bottom = "auto";
+  }
 
   function shuffle(arr) {
     const copy = [...arr];
@@ -1371,6 +1531,7 @@
     currentScrollY = nextScrollY;
     if (nextActiveLine !== activeLine || instant) {
       activeLine = nextActiveLine;
+      positionHiddenInput(true);
     }
 
     lastCaretX = nextCaretX;
@@ -1415,6 +1576,7 @@
   function ensureTimer() {
     if (raceState || startedAt !== null) return;
     startedAt = Date.now();
+    document.body.classList.add("is-started");
     timerId = setInterval(() => {
       const timeText = fmtTime(Date.now() - startedAt);
       if (timeText !== lastTimeText) {
@@ -1479,6 +1641,9 @@
       retryMissedBtnEl.textContent = `Ulangi yang Salah (${missedCount})`;
     }
 
+    updateProgress();
+    document.body.classList.remove("keyboard-open");
+    keyboardOpen = false;
     gameEl.style.display = "none";
     resultEl.style.display = "block";
   }
@@ -1512,6 +1677,7 @@
     const prevIdx = tIdx;
     tIdx++;
     typed = "";
+    updateProgress();
 
     if (tIdx >= tokens.length) {
       renderWord(prevIdx);
@@ -1570,8 +1736,11 @@
       sessionSource = wordSource;
       lastTimeText = "0:00";
       statTimeEl.textContent = "0:00";
-      gameEl.style.display = "block";
+      gameEl.style.display = "";
       resultEl.style.display = "none";
+      document.body.classList.remove("is-started");
+      updateProgress();
+      updateMobileSummary();
       resetTypingInput();
       updatePromptLabel();
       updatePoolNotice();
@@ -1636,8 +1805,11 @@
     stopTimer();
     lastTimeText = "0:00";
     statTimeEl.textContent = "0:00";
-    gameEl.style.display = "block";
+    gameEl.style.display = "";
     resultEl.style.display = "none";
+    document.body.classList.toggle("is-started", Boolean(options.race));
+    updateProgress();
+    updateMobileSummary();
     resetTypingInput();
 
     updatePromptLabel();
@@ -1646,7 +1818,8 @@
     updateCaretAndScroll(true);
     caretEl.classList.add("blink");
     isBlinking = true;
-    inputEl.focus({ preventScroll: true });
+    positionHiddenInput(true);
+    focusTypingInput();
   }
 
   function handleChar(ch) {
@@ -1690,7 +1863,7 @@
   }
 
   function canAcceptTypingInput() {
-    if (finished || bookOpen || practiceModeOpen || !tokens[tIdx]) return false;
+    if (finished || bookOpen || practiceModeOpen || mobileSettingsOpen || !tokens[tIdx]) return false;
     if (raceState && (Date.now() < raceState.startAtLocal || Date.now() >= raceState.endsAtLocal)) {
       return false;
     }
@@ -1806,6 +1979,15 @@
   document.addEventListener("keydown", e => {
     if (e.isComposing || composingInput) return;
     if (e.target && e.target.closest && e.target.closest("#multiplayer-panel, #race-result")) return;
+
+    if (mobileSettingsOpen) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        closeMobileSettings();
+      }
+      return;
+    }
 
     if (practiceModeOpen) {
       if (e.key === "Escape") {
@@ -2099,7 +2281,24 @@
   for (const eventName of ["paste", "drop", "cut", "copy", "selectstart"]) {
     inputEl.addEventListener(eventName, e => e.preventDefault());
   }
-  inputEl.addEventListener("focus", () => resetTypingInput());
+  inputEl.addEventListener("focus", () => {
+    if (keyboardBlurTimerId !== null) {
+      clearTimeout(keyboardBlurTimerId);
+      keyboardBlurTimerId = null;
+    }
+    resetTypingInput();
+    positionHiddenInput(true);
+    updateViewportState();
+    setTimeout(updateViewportState, 80);
+  });
+  inputEl.addEventListener("blur", () => {
+    if (keyboardBlurTimerId !== null) clearTimeout(keyboardBlurTimerId);
+    keyboardBlurTimerId = setTimeout(() => {
+      keyboardBlurTimerId = null;
+      updateViewportState();
+      if (document.activeElement !== inputEl) setKeyboardOpen(false);
+    }, 80);
+  });
 
   function getRaceStats() {
     const durationMs = raceState ? Math.max(1, raceState.endsAtLocal - raceState.startAtLocal) : 0;
@@ -2174,6 +2373,9 @@
       statTimeEl.textContent = "0:00";
       lastTimeText = "0:00";
     }
+    document.body.classList.remove("race-active", "keyboard-open");
+    keyboardOpen = false;
+    updateProgress();
     gameEl.style.display = "none";
     resultEl.style.display = "none";
     const stats = getRaceStats();
@@ -2237,6 +2439,7 @@
     });
     syncPracticeModeControls();
     syncLevelControls();
+    updateMobileSummary();
     applyLevelFilter();
     if (changed && !raceState && initialStartDone && options.preview !== false) start(false);
   }
@@ -2245,12 +2448,15 @@
     lobbyLocked = Boolean(locked);
     document.body.classList.toggle("lobby-locked", lobbyLocked);
     const controls = document.querySelectorAll(
-      "#btn-practice-mode, #direction-modes button, #level-modes button, #modes button, #word-count-input, #btn-book"
+      "#btn-practice-mode, #direction-modes button, #level-modes button, #modes button, #word-count-input, #btn-book, #btn-mobile-settings, #btn-mobile-multiplayer, #btn-mobile-repeat, #btn-mobile-new"
     );
     controls.forEach(control => {
       control.disabled = lobbyLocked;
     });
-    if (lobbyLocked) closePracticeModePopover();
+    if (lobbyLocked) {
+      closePracticeModePopover();
+      closeMobileSettings({ restoreFocus: false });
+    }
   }
 
   function startRace(config) {
@@ -2266,8 +2472,11 @@
       timerId: null,
       finished: false
     };
+    closeMobileSettings({ restoreFocus: false });
+    document.body.classList.add("race-active", "is-started");
     start(false, raceQueue, { exactOrder: true, race: true });
     finished = false;
+    updateProgress();
     startedAt = raceState.startAtLocal;
     updateRaceClock();
     // Deadline presisi sebagai failsafe bila rAF HUD berhenti (tab tersembunyi).
@@ -2276,12 +2485,13 @@
       finishRace,
       Math.max(0, raceState.endsAtLocal - Date.now())
     );
-    inputEl.focus({ preventScroll: true });
+    focusTypingInput();
     notifyRaceProgress(true);
     return true;
   }
 
   function cancelRace(returnToSolo) {
+    document.body.classList.remove("race-active");
     if (raceState) {
       stopRaceTimer();
       raceState = null;
@@ -2304,6 +2514,7 @@
   }
 
   function syncPracticeModeControls() {
+    updateMobileSummary();
     if (practiceModeBtnEl) {
       practiceModeBtnEl.setAttribute("aria-expanded", String(practiceModeOpen));
     }
@@ -2323,6 +2534,7 @@
   }
 
   function syncLevelControls() {
+    updateMobileSummary();
     if (!levelModesEl) return;
     const disabled = wordSource === "unmemorized";
     levelModesEl.classList.toggle("is-disabled", disabled);
@@ -2398,8 +2610,8 @@
     practiceModeOpen = false;
     syncPracticeModeControls();
     if (restoreFocus) {
-      if (!finished && !bookOpen) {
-        inputEl.focus({ preventScroll: true });
+      if (!finished && !bookOpen && !mobileSettingsOpen) {
+        focusTypingInput();
       } else if (practiceModeBtnEl && !bookOpen) {
         practiceModeBtnEl.focus();
       }
@@ -2407,6 +2619,7 @@
   }
 
   function syncWordCountControls() {
+    updateMobileSummary();
     document.querySelectorAll("#modes button").forEach(b => {
       const count = parseInt(b.dataset.count, 10);
       const isActive = count === total;
@@ -2429,7 +2642,7 @@
     syncWordCountControls();
     countInputEl.blur();
     start(false);
-    inputEl.focus({ preventScroll: true });
+    focusTypingInput();
     return true;
   }
 
@@ -2457,7 +2670,7 @@
         countInputEl.value = String(total);
         countInputEl.blur();
         if (!finished && !bookOpen) {
-          inputEl.focus({ preventScroll: true });
+          focusTypingInput();
         }
         return;
       }
@@ -2475,6 +2688,7 @@
     document.querySelectorAll("#direction-modes button").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
     direction = btn.dataset.dir === "en-id" ? "en-id" : "id-en";
+    updateMobileSummary();
     btn.blur();
     start(false);
   });
@@ -2500,7 +2714,7 @@
         closePracticeModePopover();
         start(false);
         if (!bookOpen && !finished) {
-          inputEl.focus({ preventScroll: true });
+          focusTypingInput();
         }
         return;
       }
@@ -2511,10 +2725,59 @@
         closePracticeModePopover();
         setWordSource(nextSource, { startTest: true });
         if (!bookOpen && !finished) {
-          inputEl.focus({ preventScroll: true });
+          focusTypingInput();
         }
       }
     });
+  }
+
+
+  if (mobileSettingsBtnEl) {
+    mobileSettingsBtnEl.addEventListener("click", e => {
+      e.stopPropagation();
+      if (mobileSettingsOpen) closeMobileSettings();
+      else openMobileSettings();
+    });
+  }
+  if (closeMobileSettingsBtnEl) {
+    closeMobileSettingsBtnEl.addEventListener("click", () => closeMobileSettings());
+  }
+  if (mobileSettingsBackdropEl) {
+    mobileSettingsBackdropEl.addEventListener("click", () => closeMobileSettings());
+  }
+  if (mobileMultiplayerBtnEl) {
+    mobileMultiplayerBtnEl.addEventListener("click", () => {
+      closeMobileSettings({ restoreFocus: false });
+      const multiplayerBtn = el("btn-multiplayer");
+      if (multiplayerBtn && typeof multiplayerBtn.click === "function") multiplayerBtn.click();
+    });
+  }
+  if (mobileRepeatBtnEl) {
+    mobileRepeatBtnEl.addEventListener("click", e => {
+      e.currentTarget.blur();
+      start(true);
+    });
+  }
+  if (mobileNewBtnEl) {
+    mobileNewBtnEl.addEventListener("click", e => {
+      e.currentTarget.blur();
+      start(false);
+    });
+  }
+  placeSettingsControls();
+  updateMobileSummary();
+  updateViewportState();
+  if (mobileLayoutQuery && typeof mobileLayoutQuery.addEventListener === "function") {
+    mobileLayoutQuery.addEventListener("change", () => {
+      placeSettingsControls();
+      updateViewportState();
+      handleResize();
+    });
+  }
+  if (typeof window !== "undefined" && window.visualViewport &&
+      typeof window.visualViewport.addEventListener === "function") {
+    window.visualViewport.addEventListener("resize", updateViewportState);
+    window.visualViewport.addEventListener("scroll", updateViewportState);
   }
 
   syncPracticeModeControls();
@@ -2618,7 +2881,7 @@
   });
 
   document.addEventListener("click", e => {
-    if (bookOpen) return;
+    if (bookOpen || mobileSettingsOpen) return;
     if (
       e.target.closest("#btn-practice-mode") ||
       e.target.closest("#practice-mode-popover")
@@ -2632,18 +2895,25 @@
       e.target.closest("#word-count-input") ||
       e.target.closest("#btn-multiplayer") ||
       e.target.closest("#multiplayer-panel") ||
+      e.target.closest("#btn-mobile-settings") ||
+      e.target.closest("#mobile-settings-sheet") ||
+      e.target.closest(".mobile-actions") ||
+      e.target.closest("#result") ||
       e.target.closest("#race-result")
     ) return;
-    inputEl.focus({ preventScroll: true });
+    focusTypingInput();
   });
 
   function handleResize() {
     resizeTimerId = null;
+    placeSettingsControls();
+    updateViewportState();
     if (!finished && tokens[tIdx]) {
       cancelTypingRender();
       renderWord(tIdx);
       layoutLines();
       updateCaretAndScroll(true);
+      positionHiddenInput(true);
     }
   }
 
@@ -2904,6 +3174,7 @@
   }
 
   function openBook() {
+    closeMobileSettings({ restoreFocus: false });
     closePracticeModePopover();
     flushCollectionState();
     tabPressed = false;
@@ -2925,7 +3196,7 @@
     if (queue.length === 0 && !finished && words.length > 0) {
       start(false);
     } else if (!finished) {
-      inputEl.focus({ preventScroll: true });
+      focusTypingInput();
     } else {
       bookBtnEl.focus();
     }
@@ -3140,6 +3411,11 @@
         collectionStatusFilter,
         collectionSearchQuery,
         bookOpen,
+        mobileSettingsOpen,
+        keyboardOpen,
+        progressText: statProgressEl ? statProgressEl.textContent : "",
+        mobileSummaryMain: mobileSettingsSummaryMainEl ? mobileSettingsSummaryMainEl.textContent : "",
+        mobileSummarySub: mobileSettingsSummarySubEl ? mobileSettingsSummarySubEl.textContent : "",
         lobbyLocked,
         raceActive: Boolean(raceState),
         raceFinished: Boolean(raceState && raceState.finished),
