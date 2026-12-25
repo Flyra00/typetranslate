@@ -20,7 +20,7 @@
   const CARET_MAX_FRAME_DT = 0.05;
   const CARET_BLINK_IDLE_MS = 1000;
   const CARET_TWEEN_DURATIONS = { tween85: 85, tween100: 100, tween150: 150 };
-  const LINE_SCROLL_DURATION_MS = 125;
+  const LINE_SCROLL_DURATION_MS = 160;
   const WINDOW_LINES_BEFORE = 1;
   const WINDOW_LINES_AFTER = 3;
   const STORAGE_COLLECTION_KEY = "typetranslate.collection";
@@ -112,6 +112,7 @@
   let queue = [];
   let tokens = [];
   let typedHistory = [];
+  let committedResults = [];
   let wordEls = [];
   let wordMeta = [];
   let lineEls = [];
@@ -591,16 +592,16 @@
   }
 
   function maxDisplayCharsFor(idx) {
-    const meta = wordMeta[idx];
     const token = tokens[idx];
-    if (!meta || !token || !(layoutContainerWidth > 0) || !(cachedChWidth > 0)) {
-      return Number.POSITIVE_INFINITY;
-    }
+    if (!token) return Number.POSITIVE_INFINITY;
+    // Tanpa cap spasial: huruf ekstra boleh overflow/terpotong di ujung
+    // baris seperti mesin ketik umumnya. Cap spasial lama membuat tombol
+    // mati (dead key) untuk kata di ujung baris. Batasnya tetap
+    // MAX_EXTRA huruf ekstra.
     const required = mode === "dengan"
       ? token.show.length
-      : Math.max(token.show.length, meta.reservedChars || 0);
-    const spatial = Math.floor((layoutContainerWidth - meta.wordLeft) / cachedChWidth);
-    return Math.max(required, spatial);
+      : Math.max(token.show.length, wordMeta[idx]?.reservedChars || 0);
+    return required + MAX_EXTRA;
   }
 
   function maxTypedLengthFor(idx) {
@@ -1231,12 +1232,13 @@
     }
   }
 
-  // Ease-out: stage langsung bergerak pada frame pertama. Ease-in-out
-  // kubik lama punya awal mati ~30ms sehingga caret terlihat snap duluan
-  // sementara kata belum bergerak.
+  // Ease-out lunak pangkat 1,5 selama 160ms. Kubik 125ms lama terukur:
+  // frame mati lalu lompat 22,6px (35% pitch 65px) dalam satu frame,
+  // 78% jarak habis dalam 3 frame. Profil baru: langkah pertama ~15%
+  // pitch, menyebar ~10 frame.
   function easeLineScroll(progress) {
     const p = Math.min(1, Math.max(0, progress));
-    return 1 - Math.pow(1 - p, 3);
+    return 1 - Math.pow(1 - p, 1.5);
   }
 
   // Easing simetris berpangkat 1,25: perilaku glide setara konsep tween
@@ -1293,12 +1295,14 @@
       // Snap X caret dan penulisan scroll pertama terjadi di frame rAF
       // yang sama, dengan timestamp frame ini sebagai awal scroll.
       pendingLineSnap = false;
-      scrollAnimStartTs = now;
+      // Clock digeser satu frame: frame snap ini sudah menulis langkah
+      // scroll pertama, bukan frame mati di posisi lama.
+      scrollAnimStartTs = now - dt * 1000;
       caretAnimX = caretTargetX;
       caretAnimVX = 0;
       caretAnimY = caretTargetY - (scrollTargetY - scrollVisualY);
       caretAnimVY = 0;
-      writeScrollTransform(scrollVisualY);
+      caretTweenFromY = caretAnimY;
       writeCaretTransform(caretAnimX, caretAnimY);
     }
 
@@ -1504,27 +1508,26 @@
       caretTweenStartTs = 0;
       ensureCaretAnimation();
     } else {
-      if (lineChanged) {
+      if (lineChanged && nextActiveLine > activeLine) {
         // Termasuk baris 0 -> 1 yang scroll-nya tetap 0: X tidak boleh
-        // meluncur dari ujung kanan ke awal baris berikutnya.
+        // meluncur dari ujung kanan ke awal baris berikutnya. Sebaliknya
+        // backspace ke kata di baris atas meluncur (glide), bukan snap;
+        // bila scroll ikut berubah, pendingLineSnap di atas yang menangani.
         caretAnimX = caretTargetX;
         caretAnimVX = 0;
       }
-      if (!scrollAnimActive && Math.abs(scrollPx - scrollVisualY) > 0.01) {
+      if (
+        (!scrollAnimActive && Math.abs(scrollPx - scrollVisualY) > 0.01) ||
+        (scrollAnimActive && scrollPx !== previousScrollTargetY)
+      ) {
         // Perubahan scroll tanpa pindah baris aktif (mis. target berubah
-        // karena layout) tetap sinkron, bukan teleport.
+        // karena layout) memakai clock yang sama dengan pindah baris:
+        // digeser satu frame agar frame pertama langsung bergerak.
         scrollAnimFromY = scrollVisualY;
-        scrollAnimStartTs = typeof performance !== "undefined"
+        scrollAnimStartTs = (typeof performance !== "undefined"
           ? performance.now()
-          : Date.now();
+          : Date.now()) - 1000 / 60;
         scrollAnimActive = true;
-        caretAnimY = caretTargetY - (scrollTargetY - scrollVisualY);
-        caretAnimVY = 0;
-      } else if (scrollAnimActive && scrollPx !== previousScrollTargetY) {
-        scrollAnimFromY = scrollVisualY;
-        scrollAnimStartTs = typeof performance !== "undefined"
-          ? performance.now()
-          : Date.now();
         caretAnimY = caretTargetY - (scrollTargetY - scrollVisualY);
         caretAnimVY = 0;
       }
@@ -1670,6 +1673,7 @@
     correctChars += result.correct;
     totalChars += result.total;
     typedHistory[tIdx] = typed;
+    committedResults[tIdx] = result;
 
     if (!result.ok) {
       wordFailed[t.wordIdx] = true;
@@ -1731,6 +1735,7 @@
       queue = [];
       tokens = [];
       typedHistory = [];
+      committedResults = [];
       wordFailed = [];
       wordEls = [];
       wordMeta = [];
@@ -1794,6 +1799,7 @@
 
     tokens = buildTokens(queue, mode, direction);
     typedHistory = new Array(tokens.length).fill("");
+    committedResults = new Array(tokens.length).fill(null);
     wordFailed = new Array(queue.length).fill(false);
     tIdx = 0;
     typed = "";
@@ -1932,7 +1938,42 @@
   }
 
   function handleDeleteInput(kind) {
-    if (!canAcceptTypingInput() || typed.length === 0) return;
+    if (!canAcceptTypingInput()) return;
+    if (typed.length === 0) {
+      // Backspace di awal kata masuk lagi ke kata sebelumnya, hanya bila
+      // kata itu salah/belum lengkap. Kata yang sudah benar terkunci.
+      const prevIdx = tIdx - 1;
+      const prevToken = tokens[prevIdx];
+      const prevResult = committedResults[prevIdx];
+      if (!prevToken || !prevResult || prevResult.ok) return;
+      // Rollback skor commit sebelumnya agar tidak dobel saat commit ulang.
+      correctChars -= prevResult.correct;
+      totalChars -= prevResult.total;
+      if (prevToken.isWordEnd) {
+        raceCompletedWords = Math.max(0, raceCompletedWords - 1);
+        if (wordFailed[prevToken.wordIdx]) {
+          const missedIdx = missed.lastIndexOf(queue[prevToken.wordIdx]);
+          if (missedIdx !== -1) missed.splice(missedIdx, 1);
+        } else {
+          correctWords = Math.max(0, correctWords - 1);
+        }
+      }
+      committedResults[prevIdx] = null;
+      wordFailed[prevToken.wordIdx] = tokens.some((tok, i) =>
+        tok.wordIdx === prevToken.wordIdx &&
+        committedResults[i] && !committedResults[i].ok
+      );
+      const fromIdx = tIdx;
+      tIdx = prevIdx;
+      typed = typedHistory[prevIdx] || "";
+      typedHistory[prevIdx] = "";
+      typed = kind === "word" ? "" : typed.slice(0, -1);
+      pauseBlink();
+      updateProgress();
+      renderTypingSync([prevIdx, fromIdx]);
+      if (raceState) notifyRaceProgress(true);
+      return;
+    }
     typed = kind === "word" ? "" : typed.slice(0, -1);
     pauseBlink();
     renderTypingSync([tIdx]);
@@ -2918,20 +2959,43 @@
     focusTypingInput();
   });
 
+  let resizeRafId = null;
+
   function handleResize() {
     resizeTimerId = null;
     placeSettingsControls();
     updateViewportState();
     if (!finished && tokens[tIdx]) {
+      // Lewati relayout bila lebar kontainer dan lebar huruf tidak
+      // berubah (mis. resize vertikal saja di desktop).
+      const nextWidth = wrapperEl.clientWidth || wordsEl.clientWidth;
+      const nextChWidth = measureCharWidth(wordsEl);
+      if (
+        nextWidth === layoutContainerWidth &&
+        Math.abs(nextChWidth - cachedChWidth) <= FONT_WIDTH_DELTA_THRESHOLD
+      ) {
+        return;
+      }
       cancelTypingRender();
       renderWord(tIdx);
-      layoutLines();
+      layoutLines(nextChWidth);
       updateCaretAndScroll(true);
       positionHiddenInput(true);
     }
   }
 
   window.addEventListener("resize", () => {
+    // Desktop: leading rAF agar layout mengikuti drag jendela, plus
+    // trailing debounce untuk keadaan akhir. Mobile tetap debounce saja
+    // (keyboard virtual memicu resize beruntun).
+    const isMobile = mobileLayoutQuery && mobileLayoutQuery.matches;
+    if (!isMobile && resizeRafId === null &&
+        typeof requestAnimationFrame === "function") {
+      resizeRafId = requestAnimationFrame(() => {
+        resizeRafId = null;
+        handleResize();
+      });
+    }
     if (resizeTimerId !== null) clearTimeout(resizeTimerId);
     resizeTimerId = setTimeout(handleResize, RESIZE_DEBOUNCE_MS);
   });
