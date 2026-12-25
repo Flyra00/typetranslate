@@ -173,7 +173,7 @@
   let caretTargetX = 0;
   let caretTargetY = 0;
   let caretAnimReady = false;
-  let caretMode = "spring";
+  let caretMode = "tween100";
   let caretTweenFromX = 0;
   let caretTweenFromY = 0;
   let caretTweenStartTs = 0;
@@ -1254,8 +1254,8 @@
   }
 
   // Pilihan model caret hanya lewat query URL saat muat halaman:
-  // ?caret=spring (default) | tween85 | tween100 | tween150.
-  // Nilai lain jatuh ke spring. Tidak ada UI terlihat untuk A/B ini.
+  // ?caret=tween100 (default, pilihan pemilik) | spring | tween85 | tween150.
+  // Nilai lain jatuh ke tween100. Tidak ada UI terlihat untuk A/B ini.
   function setCaretMode(nextMode) {
     if (
       nextMode !== "spring" &&
