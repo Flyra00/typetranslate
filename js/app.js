@@ -1643,6 +1643,7 @@
     }
     cancelTypingRender();
     finished = true;
+    document.body.classList.remove("is-started");
     flushCollectionState();
     cancelCaretMotion();
     stopTimer();
