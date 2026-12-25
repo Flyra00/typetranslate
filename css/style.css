@@ -2246,6 +2246,8 @@ main {
   font-size: 12.5px;
   transition: opacity 160ms ease;
 }
+header { transition: opacity 250ms ease; }
+body.is-started header { opacity: 0; pointer-events: none; }
 body.is-started .site-footer { opacity: 0.45; }
 body.is-started .site-footer:hover,
 body.is-started .site-footer:focus-within { opacity: 1; }
