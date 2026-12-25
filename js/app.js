@@ -685,6 +685,50 @@
       return;
     }
 
+    // Geser jendela secara inkremental saat pindah baris biasa: baris yang
+    // tumpang tindih tidak disentuh sama sekali (DOM, render, dan posisi
+    // caret/scroll tetap), hanya baris keluar yang dilepas dan baris masuk
+    // yang dibuat + dirender. Jalur penuh di bawah tetap dipakai untuk
+    // force (relayout resize/font, ganti mode) dan lompatan non-tumpang-tindih.
+    if (!force && mountedLineEls.size > 0 &&
+        startLine <= windowEndLine && endLine >= windowStartLine &&
+        [...mountedLineEls.values()].every(lineEl => lineEl.parentNode === wordsEl)) {
+      for (const [lineIdx, lineEl] of [...mountedLineEls.entries()]) {
+        if (lineIdx < startLine || lineIdx > endLine) {
+          for (const wordIdx of lineGroups[lineIdx]) unmountWordDom(wordIdx);
+          lineEl.remove();
+          mountedLineEls.delete(lineIdx);
+        }
+      }
+      const enteringWords = [];
+      for (let lineIdx = startLine; lineIdx <= endLine; lineIdx++) {
+        if (mountedLineEls.has(lineIdx)) continue;
+        const lineEl = document.createElement("div");
+        lineEl.className = "line";
+        lineEl.dataset.line = String(lineIdx);
+        lineEl.style.top = `${lineTops[lineIdx] || 0}px`;
+        for (const wordIdx of lineGroups[lineIdx]) {
+          lineEl.appendChild(ensureWordDom(wordIdx));
+          enteringWords.push(wordIdx);
+        }
+        mountedLineEls.set(lineIdx, lineEl);
+        // Sisipkan berurutan: sebelum baris terpasang berikutnya, atau di akhir.
+        let nextLineEl = null;
+        for (let next = lineIdx + 1; next <= endLine; next++) {
+          if (mountedLineEls.has(next)) { nextLineEl = mountedLineEls.get(next); break; }
+        }
+        wordsEl.insertBefore(lineEl, nextLineEl);
+      }
+      lineEls = [];
+      for (let lineIdx = startLine; lineIdx <= endLine; lineIdx++) {
+        lineEls.push(mountedLineEls.get(lineIdx));
+      }
+      windowStartLine = startLine;
+      windowEndLine = endLine;
+      for (const wordIdx of enteringWords) renderWord(wordIdx);
+      return;
+    }
+
     for (const [lineIdx, lineEl] of [...mountedLineEls.entries()]) {
       if (lineIdx < startLine || lineIdx > endLine) {
         for (const wordIdx of lineGroups[lineIdx]) unmountWordDom(wordIdx);
