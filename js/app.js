@@ -714,6 +714,9 @@
         mountedLineEls.set(lineIdx, lineEl);
       }
       lineEl.style.top = `${lineTops[lineIdx] || 0}px`;
+      // Kosongkan baris pakai-ulang: setelah regrouping (resize/font),
+      // kata yang pindah grup harus hilang, bukan tertinggal di depan.
+      lineEl.textContent = "";
       for (const wordIdx of lineGroups[lineIdx]) {
         lineEl.appendChild(ensureWordDom(wordIdx));
       }
