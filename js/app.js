@@ -348,6 +348,19 @@
     return copy;
   }
 
+  // Partial Fisher-Yates: hanya count posisi pertama yang diacak.
+  // Setiap subset berukuran count sama-sama mungkin (uniform), sama
+  // seperti shuffle penuh lalu slice, tetapi O(count) bukan O(n).
+  function sampleWords(arr, count) {
+    const copy = [...arr];
+    const take = Math.max(0, Math.min(Math.floor(count) || 0, copy.length));
+    for (let i = 0; i < take; i++) {
+      const j = i + Math.floor(Math.random() * (copy.length - i));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy.slice(0, take);
+  }
+
   function seededShuffle(arr, seed) {
     const copy = [...arr];
     let state = (Number(seed) >>> 0) || 0x9e3779b9;
@@ -1775,7 +1788,7 @@
     } else if (!isReusingExisting) {
       sessionIsRetryMissed = false;
       sessionSource = wordSource;
-      queue = shuffle(words).slice(0, Math.min(total, words.length));
+      queue = sampleWords(words, total);
     }
 
     tokens = buildTokens(queue, mode, direction);

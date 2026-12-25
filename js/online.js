@@ -3,13 +3,18 @@
 // mulai, dan hasil akhir. Tamu tidak pernah menentukan hasil sendiri.
 //
 // Pesan (JSON lewat DataConnection reliable):
-//   tamu -> host : hello {name, claimId?} | ready {ready} | ping {t0}
+//   tamu -> host : hello {name, claimId?, seedQueue} | ready {ready} | ping {t0}
 //                  | progress {matchId, stats} | final {matchId, stats} | leave {}
+//                  | race-queue-request {matchId}
 //   host -> tamu : welcome {name, settings, hostReady, guestReady}
 //                  | state {settings, hostReady, guestReady, phase}
 //                  | pong {t0, hostTime}
-//                  | race-start {matchId, seed, wordIds, settings,
+//                  | race-start {matchId, seed, queueHash, wordIds?, settings,
 //                                startAtHost, endsAtHost, durationMs}
+//                    wordIds hanya dikirim ke tamu lama yang tidak
+//                    mengumumkan seedQueue di hello; tamu baru membangun
+//                    ulang antrean dari seed dan memverifikasi queueHash.
+//                    Bila tidak cocok, tamu meminta race-queue {wordIds}.
 //                  | progress {matchId, stats} | result {...} | leave {}
 //                  | error {message}
 //
@@ -27,6 +32,24 @@
 
   var JOIN_STAGE1_MSG = "Tidak dapat terhubung ke server PeerJS. Periksa internet, lalu coba lagi.";
   var JOIN_STAGE2_MSG = "Tidak dapat terhubung langsung ke host. Pastikan host masih membuka tab KosFly dan belum berpindah aplikasi, lalu coba lagi.";
+
+  // FNV-1a 32-bit atas daftar id kata; cukup untuk mendeteksi antrean
+  // hasil bangun-ulang tamu yang berbeda dari antrean host (skew versi
+  // bank kata), bukan untuk keamanan.
+  function queueHash(wordIds) {
+    var hash = 0x811c9dc5;
+    var list = Array.isArray(wordIds) ? wordIds : [];
+    for (var i = 0; i < list.length; i++) {
+      var id = String(list[i]);
+      for (var j = 0; j < id.length; j++) {
+        hash ^= id.charCodeAt(j);
+        hash = Math.imul(hash, 0x01000193);
+      }
+      hash ^= 0x2c; // pemisah antar-id
+      hash = Math.imul(hash, 0x01000193);
+    }
+    return hash >>> 0;
+  }
 
   function peerOptions() {
     // Objek baru setiap Peer: RTCPeerConnection boleh memutasi config.
@@ -412,6 +435,9 @@
     var helloReceived = false;
     var welcomed = false;
     var joinClaimId = "";
+    var guestSeedQueue = false; // tamu mengumumkan bisa bangun antrean dari seed
+    var pendingRaceStart = null; // race-start tamu menunggu race-queue fallback
+    var pendingRaceTimer = null;
 
     function emit(event) {
       if (typeof online.onEvent === "function") {
@@ -538,8 +564,11 @@
       lastProgressSentAt = 0;
       if (resultTimer !== null) clearTimer(resultTimer);
       if (progressTimer !== null) clearTimer(progressTimer);
+      if (pendingRaceTimer !== null) clearTimer(pendingRaceTimer);
       resultTimer = null;
       progressTimer = null;
+      pendingRaceTimer = null;
+      pendingRaceStart = null;
     }
 
     function resetReady() {
@@ -553,6 +582,7 @@
       pendingHelloTimer = null;
       helloReceived = false;
       welcomed = false;
+      guestSeedQueue = false;
       if (reconnectTimer !== null) clearTimer(reconnectTimer);
       reconnectTimer = null;
       online.reconnecting = false;
@@ -631,16 +661,21 @@
       online.phase = "racing";
       resetReady();
 
-      send({
+      var raceStartMessage = {
         t: "race-start",
         matchId: race.matchId,
         seed: race.seed,
-        wordIds: race.wordIds,
+        queueHash: queueHash(race.wordIds),
         settings: race.settings,
         startAtHost: race.startAtHost,
         endsAtHost: race.endsAtHost,
         durationMs: race.durationMs
-      });
+      };
+      // Tamu lama tidak mengumumkan seedQueue: tetap kirim wordIds
+      // penuh agar versi lama tidak rusak. Tamu baru membangun ulang
+      // antrean yang sama persis dari seed (buildRaceQueue deterministik).
+      if (!guestSeedQueue) raceStartMessage.wordIds = race.wordIds;
+      send(raceStartMessage);
       emit({
         type: "race-start",
         matchId: race.matchId,
@@ -725,6 +760,7 @@
         if (message.t === "hello") {
           if (helloReceived) return;
           helloReceived = true;
+          guestSeedQueue = Boolean(message.seedQueue);
           if (pendingHelloTimer !== null) clearTimer(pendingHelloTimer);
           pendingHelloTimer = null;
           var guestName = cleanName(message.name, "Pemain 2");
@@ -751,6 +787,7 @@
             online.conn = null;
             online.connected = false;
             helloReceived = false;
+            guestSeedQueue = false;
             online.phase = "waiting";
             setTimer(function () { try { if (conn) conn.close(); } catch (e) {} }, 50);
             emit({ type: "public-claim-rejected", message: reason, visibility: online.visibility });
@@ -779,6 +816,18 @@
           online.opponentReady = Boolean(message.ready);
           broadcastState();
           maybeStartMatch();
+          return;
+        }
+        if (message.t === "race-queue-request") {
+          // Antrean bangun-ulang tamu tidak cocok (skew bank kata):
+          // kirim wordIds penuh sebagai fallback untuk match ini saja.
+          if (currentRace && message.matchId === currentRace.matchId) {
+            send({
+              t: "race-queue",
+              matchId: currentRace.matchId,
+              wordIds: currentRace.wordIds.slice()
+            });
+          }
           return;
         }
         if (message.t === "progress" && message.matchId === online.matchId) {
@@ -834,6 +883,63 @@
           endsAtHost: Number(message.endsAtHost) || now(),
           durationMs: Number(message.durationMs) || online.settings.durationSec * 1000
         };
+        if (!currentRace.wordIds.length) {
+          // Host baru mengirim seed saja: bangun ulang antrean yang
+          // sama persis, lalu verifikasi terhadap queueHash host.
+          var rebuilt = [];
+          if (typeof opts.buildQueue === "function") {
+            try { rebuilt = opts.buildQueue(currentRace.settings, currentRace.seed) || []; } catch (e) { rebuilt = []; }
+          }
+          var expectedHash = Number(message.queueHash);
+          if (Array.isArray(rebuilt) && rebuilt.length &&
+              (!Number.isFinite(expectedHash) || queueHash(rebuilt) === (expectedHash >>> 0))) {
+            currentRace.wordIds = rebuilt.slice();
+          } else {
+            // Skew versi bank kata: minta wordIds penuh, tunda mulai
+            // sampai fallback tiba (countdown memberi waktu).
+            pendingRaceStart = currentRace;
+            send({ t: "race-queue-request", matchId: currentRace.matchId });
+            if (pendingRaceTimer !== null) clearTimer(pendingRaceTimer);
+            pendingRaceTimer = setTimer(function () {
+              pendingRaceTimer = null;
+              if (pendingRaceStart && pendingRaceStart.matchId === online.matchId) {
+                pendingRaceStart = null;
+                online.phase = "lobby";
+                emit({ type: "error", message: "Antrean kata lomba tidak dapat disamakan. Coba mulai lagi." });
+                emitState();
+              }
+            }, Number(opts.raceQueueTimeoutMs) || 5000);
+            emitState();
+            return;
+          }
+        }
+        emit({
+          type: "race-start",
+          matchId: currentRace.matchId,
+          seed: currentRace.seed,
+          wordIds: currentRace.wordIds.slice(),
+          settings: currentRace.settings,
+          startAtLocal: currentRace.startAtHost - online.clockOffsetMs,
+          endsAtLocal: currentRace.endsAtHost - online.clockOffsetMs,
+          durationMs: currentRace.durationMs,
+          isHost: false
+        });
+        emitState();
+        return;
+      }
+      if (message.t === "race-queue") {
+        if (!pendingRaceStart || message.matchId !== pendingRaceStart.matchId) return;
+        if (pendingRaceTimer !== null) clearTimer(pendingRaceTimer);
+        pendingRaceTimer = null;
+        currentRace = pendingRaceStart;
+        pendingRaceStart = null;
+        currentRace.wordIds = Array.isArray(message.wordIds) ? message.wordIds.slice() : [];
+        if (!currentRace.wordIds.length) {
+          online.phase = "lobby";
+          emit({ type: "error", message: "Antrean kata lomba tidak dapat disamakan. Coba mulai lagi." });
+          emitState();
+          return;
+        }
         emit({
           type: "race-start",
           matchId: currentRace.matchId,
@@ -871,6 +977,7 @@
       if (online.isHost) {
         // Room host tetap hidup; host dapat mengundang pemain lain.
         helloReceived = false;
+        guestSeedQueue = false;
         var conn = online.conn;
         online.conn = null;
         online.connected = false;
@@ -896,7 +1003,7 @@
         clearJoinTimers();
         online.connected = true;
         if (!online.isHost) {
-          send({ t: "hello", name: online.myName, claimId: joinClaimId || undefined });
+          send({ t: "hello", name: online.myName, claimId: joinClaimId || undefined, seedQueue: 1 });
         } else if (!helloReceived) {
           if (pendingHelloTimer !== null) clearTimer(pendingHelloTimer);
           pendingHelloTimer = setTimer(function () {
@@ -1226,6 +1333,7 @@
     createProgressAnimator: createProgressAnimator,
     createHudScheduler: createHudScheduler,
     compareStats: compareStats,
+    queueHash: queueHash,
     peerOptions: peerOptions
   };
 
