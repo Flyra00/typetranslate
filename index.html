@@ -7,7 +7,8 @@
 <meta name="description" content="KosFly adalah permainan mengetik terjemahan untuk belajar kosakata bahasa Indonesia dan bahasa Inggris dengan cepat.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -436,7 +437,126 @@
   // room privat kode/tautan tetap berjalan.
   window.KOSFLY_ROOM_DIRECTORY_URL = "https://kosfly-room-directory.kosfly.workers.dev";
 </script>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="js/online.js"></script>
+<script>
+  // Main Bareng (PeerJS + js/online.js) dimuat malas saat panel pertama
+  // dibuka, supaya latihan solo tidak menunggu CDN. Tautan undangan
+  // (?join=KODE) tetap langsung memuatnya seperti sebelumnya.
+  (function () {
+    var PEERJS_SRC = "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js";
+    var ONLINE_SRC = "js/online.js";
+    var LOAD_TIMEOUT_MS = 15000;
+    var state = "idle"; // idle | loading | ready | failed
+    var panelWanted = false;
+    var autoJoin = false; // online.js membuka panel sendiri untuk ?join=
+
+    function el(id) { return document.getElementById(id); }
+    function setStatus(text) {
+      var status = el("mp-status");
+      if (status) status.textContent = text;
+    }
+    function setControlsDisabled(disabled) {
+      ["btn-mp-create", "btn-mp-join", "btn-mp-refresh-public"].forEach(function (id) {
+        var node = el(id);
+        if (node) node.disabled = disabled;
+      });
+    }
+    function showPanel() {
+      panelWanted = true;
+      el("multiplayer-backdrop").hidden = false;
+      el("multiplayer-panel").hidden = false;
+      el("btn-multiplayer").setAttribute("aria-expanded", "true");
+    }
+    function hidePanel() {
+      panelWanted = false;
+      el("multiplayer-backdrop").hidden = true;
+      el("multiplayer-panel").hidden = true;
+      el("btn-multiplayer").setAttribute("aria-expanded", "false");
+    }
+
+    function loadScript(src) {
+      return new Promise(function (resolve, reject) {
+        var script = document.createElement("script");
+        var timer = setTimeout(function () { cleanup(); reject(new Error("timeout")); }, LOAD_TIMEOUT_MS);
+        function cleanup() {
+          clearTimeout(timer);
+          script.onload = null;
+          script.onerror = null;
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+        script.onload = function () { clearTimeout(timer); resolve(); };
+        script.onerror = function () { cleanup(); reject(new Error("load failed")); };
+        script.src = src;
+        document.body.appendChild(script);
+      });
+    }
+
+    function startLoad() {
+      if (state === "loading" || state === "ready") return;
+      state = "loading";
+      setControlsDisabled(true);
+      var retry = el("btn-mp-retry");
+      if (retry) retry.hidden = true;
+      setStatus("Memuat mode Main Bareng…");
+      var chain = window.Peer ? Promise.resolve() : loadScript(PEERJS_SRC);
+      chain.then(function () {
+        if (window.KosFlyMultiplayer) return null;
+        return loadScript(ONLINE_SRC);
+      }).then(function () {
+        if (!window.KosFlyMultiplayer) throw new Error("online init failed");
+        state = "ready";
+        setControlsDisabled(false);
+        if (!autoJoin) setStatus("");
+        // Sinkronkan status panel internal online.js dengan panel yang
+        // sudah dibuka pemuat ini (klik ini diteruskan ke handler-nya).
+        // Untuk tautan undangan, online.js sudah membuka panel sendiri.
+        if (panelWanted && !autoJoin) el("btn-multiplayer").click();
+      }).catch(function () {
+        state = "failed";
+        setStatus("Mode Main Bareng gagal dimuat. Periksa koneksi Anda, lalu tekan Coba Lagi.");
+        var retryBtn = el("btn-mp-retry");
+        if (retryBtn) retryBtn.hidden = false;
+      });
+    }
+
+    el("btn-multiplayer").addEventListener("click", function (event) {
+      if (state === "ready") return; // handler online.js yang menangani
+      event.preventDefault();
+      event.stopPropagation();
+      showPanel();
+      startLoad();
+    }, true);
+
+    el("btn-mp-retry").addEventListener("click", function (event) {
+      if (state === "ready") return;
+      event.preventDefault();
+      event.stopPropagation();
+      showPanel();
+      startLoad();
+    }, true);
+
+    // Tombol tutup hanya berfungsi lewat pemuat ini sebelum online.js siap;
+    // sesudah siap, handler online.js yang menangani.
+    ["btn-close-multiplayer", "multiplayer-backdrop"].forEach(function (id) {
+      el(id).addEventListener("click", function () {
+        if (state !== "ready") hidePanel();
+      });
+    });
+    document.addEventListener("keydown", function (event) {
+      if (state !== "ready" && panelWanted && event.key === "Escape") hidePanel();
+    });
+
+    var joinParam = "";
+    try {
+      joinParam = (new URLSearchParams(window.location.search).get("join") || "")
+        .toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
+    } catch (e) {}
+    if (joinParam) {
+      autoJoin = true;
+      el("mp-join-code").value = joinParam;
+      showPanel();
+      startLoad();
+    }
+  })();
+</script>
 </body>
 </html>
