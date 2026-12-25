@@ -375,6 +375,10 @@
     var countdownMs = Number(opts.countdownMs) || COUNTDOWN_MS;
     var resultGraceMs = Number(opts.resultGraceMs) || RESULT_GRACE_MS;
     var progressThrottleMs = Number(opts.progressThrottleMs) || PROGRESS_THROTTLE_MS;
+    var rejoinDelaysMs = Array.isArray(opts.rejoinDelaysMs) && opts.rejoinDelaysMs.length
+      ? opts.rejoinDelaysMs.map(Number) : [1000, 2000, 4000];
+    var rejoinAttemptTimeoutMs = Number(opts.rejoinAttemptTimeoutMs) || 6000;
+    var hostGraceMs = Number(opts.hostGraceMs) || 30000;
 
     var online = {
       peer: null,
@@ -412,6 +416,13 @@
     var helloReceived = false;
     var welcomed = false;
     var joinClaimId = "";
+    var leaving = false;
+    var graceTimer = null;
+    var graceStartedAt = 0;
+    var rejoinActive = false;
+    var rejoinAttempts = 0;
+    var rejoinTimer = null;
+    var rejoinDeadlineTimer = null;
 
     function emit(event) {
       if (typeof online.onEvent === "function") {
@@ -528,6 +539,7 @@
     }
 
     function resetMatchState() {
+      clearGrace();
       online.matchId = "";
       currentRace = null;
       hostFinal = null;
@@ -545,6 +557,33 @@
     function resetReady() {
       online.myReady = false;
       online.opponentReady = false;
+    }
+
+    function clearGrace() {
+      if (graceTimer !== null) clearTimer(graceTimer);
+      graceTimer = null;
+      graceStartedAt = 0;
+    }
+
+    function clearRejoinTimers() {
+      if (rejoinTimer !== null) clearTimer(rejoinTimer);
+      if (rejoinDeadlineTimer !== null) clearTimer(rejoinDeadlineTimer);
+      rejoinTimer = null;
+      rejoinDeadlineTimer = null;
+    }
+
+    function cancelRejoin() {
+      rejoinActive = false;
+      rejoinAttempts = 0;
+      clearRejoinTimers();
+    }
+
+    function scheduleResultTimer() {
+      if (resultTimer !== null) clearTimer(resultTimer);
+      resultTimer = null;
+      if (!online.isHost || !currentRace) return;
+      var delay = Math.max(0, currentRace.endsAtHost + resultGraceMs - now());
+      resultTimer = setTimer(function () { finishMatchOnHost(true); }, delay);
     }
 
     function destroyTransport() {
@@ -654,8 +693,7 @@
       });
       emitState();
 
-      var delay = Math.max(0, race.endsAtHost + resultGraceMs - now());
-      resultTimer = setTimer(function () { finishMatchOnHost(true); }, delay);
+      scheduleResultTimer();
     }
 
     function finishMatchOnHost(fromDeadline) {
@@ -699,7 +737,7 @@
         return;
       }
       if (message.t === "leave") {
-        handleOpponentLeft(online.isHost ? "Lawan keluar dari room." : "Host keluar dari room.");
+        handleOpponentLeft(online.isHost ? "Lawan keluar dari room." : "Host keluar dari room.", true);
         return;
       }
       if (message.t === "error") {
@@ -756,6 +794,65 @@
             emit({ type: "public-claim-rejected", message: reason, visibility: online.visibility });
             emitState();
           };
+          if (message.rejoinMatchId && currentRace &&
+              String(message.rejoinMatchId) === online.matchId &&
+              online.phase === "racing" && graceTimer !== null) {
+            // Tamu yang sama menyambung kembali di tengah lomba. State
+            // lomba dipertahankan selama masa tenggang; endsAt digeser
+            // sejauh waktu putus agar tidak ada pihak yang dirugikan.
+            var downtimeMs = Math.max(0, now() - graceStartedAt);
+            clearGrace();
+            online.opponentName = guestName;
+            currentRace.endsAtHost += downtimeMs;
+            if (!guestFinal && currentRace.endsAtHost - now() < 3000) {
+              currentRace.endsAtHost = now() + 3000;
+            }
+            scheduleResultTimer();
+            send({
+              t: "welcome",
+              name: online.myName,
+              settings: online.settings,
+              hostReady: false,
+              guestReady: false,
+              rejoined: true
+            });
+            send({
+              t: "race-resync",
+              matchId: currentRace.matchId,
+              seed: currentRace.seed,
+              wordIds: currentRace.wordIds.slice(),
+              settings: currentRace.settings,
+              startAtHost: currentRace.startAtHost,
+              endsAtHost: currentRace.endsAtHost,
+              durationMs: currentRace.durationMs,
+              hostProgress: lastHostProgress,
+              guestProgress: lastGuestProgress
+            });
+            emit({ type: "opponent-rejoined", opponentName: online.opponentName, downtimeMs: downtimeMs });
+            emit({
+              type: "race-resync",
+              matchId: currentRace.matchId,
+              settings: currentRace.settings,
+              startAtLocal: currentRace.startAtHost,
+              endsAtLocal: currentRace.endsAtHost,
+              durationMs: currentRace.durationMs,
+              opponentProgress: lastGuestProgress,
+              isHost: true
+            });
+            emitState();
+            return;
+          }
+          if (online.phase === "racing") {
+            var busyConn = online.conn;
+            try {
+              if (busyConn) busyConn.send(JSON.stringify({ t: "error", message: "Lomba sedang berlangsung." }));
+            } catch (e) {}
+            online.conn = null;
+            online.connected = false;
+            helloReceived = false;
+            setTimer(function () { try { if (busyConn) busyConn.close(); } catch (e) {} }, 50);
+            return;
+          }
           if (online.visibility === "public") {
             if (typeof opts.verifyPublicClaim !== "function") {
               rejectGuest("Reservasi room publik tidak dapat diverifikasi.");
@@ -802,9 +899,47 @@
         online.settings = sanitizeSettings(message.settings, online.settings);
         online.opponentReady = Boolean(message.hostReady);
         online.myReady = Boolean(message.guestReady);
-        online.phase = "lobby";
-        sendPing();
-        emit({ type: "joined", opponentName: online.opponentName, settings: online.settings });
+        sendPing(); // ukur ulang offset jam setelah menyambung kembali
+        if (message.rejoined && currentRace) {
+          online.phase = "racing";
+          emit({ type: "rejoined", opponentName: online.opponentName, settings: online.settings });
+        } else {
+          online.phase = "lobby";
+          emit({ type: "joined", opponentName: online.opponentName, settings: online.settings });
+        }
+        emitState();
+        return;
+      }
+      if (message.t === "race-resync") {
+        if (!currentRace || String(message.matchId || "") !== online.matchId) return;
+        cancelRejoin();
+        online.settings = sanitizeSettings(message.settings, online.settings);
+        online.phase = "racing";
+        currentRace = {
+          matchId: online.matchId,
+          seed: Number(message.seed) || currentRace.seed,
+          wordIds: Array.isArray(message.wordIds) ? message.wordIds.slice() : currentRace.wordIds,
+          settings: online.settings,
+          startAtHost: Number(message.startAtHost) || currentRace.startAtHost,
+          endsAtHost: Number(message.endsAtHost) || currentRace.endsAtHost,
+          durationMs: Number(message.durationMs) || currentRace.durationMs
+        };
+        lastHostProgress = sanitizeStats(message.hostProgress);
+        emit({
+          type: "race-resync",
+          matchId: currentRace.matchId,
+          settings: currentRace.settings,
+          startAtLocal: currentRace.startAtHost - online.clockOffsetMs,
+          endsAtLocal: currentRace.endsAtHost - online.clockOffsetMs,
+          durationMs: currentRace.durationMs,
+          opponentProgress: lastHostProgress,
+          isHost: false
+        });
+        // Kirim ulang progres/final terakhir: yang terkirim saat putus hilang.
+        if (guestFinal) send({ t: "final", matchId: online.matchId, stats: guestFinal });
+        else if (lastGuestProgress) {
+          send({ t: "progress", matchId: online.matchId, stats: lastGuestProgress });
+        }
         emitState();
         return;
       }
@@ -861,9 +996,11 @@
       }
     }
 
-    function handleOpponentLeft(message) {
+    function opponentLeftFinal(message, rejoinFailed) {
       var wasRacing = online.phase === "racing";
       var opponentName = online.opponentName;
+      var code = online.roomCode;
+      cancelRejoin();
       resetMatchState();
       resetReady();
       online.opponentName = "";
@@ -883,9 +1020,116 @@
 
       destroyTransport();
       online.phase = "idle";
-      online.roomCode = "";
-      emit({ type: "host-left", message: message || "Host keluar dari room.", opponentName: opponentName, wasRacing: wasRacing });
+      // Kode dipertahankan bila auto-rejoin gagal agar COBA LAGI manual bisa.
+      online.roomCode = rejoinFailed ? code : "";
+      emit({
+        type: rejoinFailed ? "rejoin-failed" : "host-left",
+        message: message || "Host keluar dari room.",
+        opponentName: opponentName,
+        wasRacing: wasRacing,
+        roomCode: online.roomCode
+      });
       emitState();
+    }
+
+    function startHostGrace() {
+      if (graceTimer !== null) return;
+      graceStartedAt = now();
+      helloReceived = false;
+      var conn = online.conn;
+      online.conn = null;
+      online.connected = false;
+      try { if (conn) conn.close(); } catch (e) {}
+      // Jam lomba dibekukan selama tenggang: timer hasil dihentikan dan
+      // endsAt digeser sejauh waktu putus saat tamu kembali.
+      if (resultTimer !== null) clearTimer(resultTimer);
+      resultTimer = null;
+      emit({
+        type: "opponent-disconnected",
+        opponentName: online.opponentName,
+        graceMs: hostGraceMs
+      });
+      emitState();
+      graceTimer = setTimer(function () {
+        graceTimer = null;
+        graceStartedAt = 0;
+        opponentLeftFinal("Lawan terputus dari room.");
+      }, hostGraceMs);
+    }
+
+    function scheduleRejoinAttempt() {
+      if (!rejoinActive || leaving) return;
+      if (rejoinAttempts >= rejoinDelaysMs.length) {
+        opponentLeftFinal("Koneksi ke host terputus dan tidak dapat disambung kembali.", true);
+        return;
+      }
+      var delay = rejoinDelaysMs[rejoinAttempts];
+      rejoinAttempts++;
+      emit({
+        type: "rejoining",
+        attempt: rejoinAttempts,
+        maxAttempts: rejoinDelaysMs.length,
+        roomCode: online.roomCode
+      });
+      rejoinTimer = setTimer(function () {
+        rejoinTimer = null;
+        attemptRejoin();
+      }, delay);
+    }
+
+    function attemptRejoin() {
+      if (!rejoinActive || leaving) return;
+      var peer = makePeer(null);
+      if (!peer) {
+        scheduleRejoinAttempt();
+        return;
+      }
+      online.peer = peer;
+      welcomed = false;
+      rejoinDeadlineTimer = setTimer(function () {
+        rejoinDeadlineTimer = null;
+        if (!rejoinActive || leaving) return;
+        destroyTransport();
+        scheduleRejoinAttempt();
+      }, rejoinAttemptTimeoutMs);
+      peer.on("open", function () {
+        if (online.peer !== peer || !rejoinActive) return;
+        var conn = peer.connect(PREFIX + online.roomCode, { reliable: true });
+        wireConnection(conn);
+      });
+      peer.on("disconnected", function () {
+        if (online.peer === peer) tryReconnect();
+      });
+      peer.on("error", function (error) {
+        if (online.peer !== peer || !rejoinActive) return;
+        if (error && error.type === "peer-unavailable") {
+          if (rejoinDeadlineTimer !== null) clearTimer(rejoinDeadlineTimer);
+          rejoinDeadlineTimer = null;
+          destroyTransport();
+          scheduleRejoinAttempt();
+        }
+      });
+    }
+
+    function startGuestRejoin() {
+      if (rejoinActive) return;
+      rejoinActive = true;
+      rejoinAttempts = 0;
+      // Transport lama dibuang, tetapi state lomba, kode room, dan nama
+      // dipertahankan agar lomba yang sama dapat dilanjutkan.
+      destroyTransport();
+      online.phase = "racing";
+      emitState();
+      scheduleRejoinAttempt();
+    }
+
+    function handleOpponentLeft(message, intentional) {
+      if (!intentional && !leaving && online.phase === "racing" && currentRace) {
+        if (online.isHost) startHostGrace();
+        else startGuestRejoin();
+        return;
+      }
+      opponentLeftFinal(message);
     }
 
     function wireConnection(conn) {
@@ -896,7 +1140,14 @@
         clearJoinTimers();
         online.connected = true;
         if (!online.isHost) {
-          send({ t: "hello", name: online.myName, claimId: joinClaimId || undefined });
+          // Ping dulu agar offset jam segar sebelum race-resync tiba.
+          if (rejoinActive) sendPing();
+          send({
+            t: "hello",
+            name: online.myName,
+            claimId: joinClaimId || undefined,
+            rejoinMatchId: rejoinActive ? online.matchId : undefined
+          });
         } else if (!helloReceived) {
           if (pendingHelloTimer !== null) clearTimer(pendingHelloTimer);
           pendingHelloTimer = setTimer(function () {
@@ -959,6 +1210,15 @@
         if (online.peer !== peer) {
           try { conn.close(); } catch (e) {}
           return;
+        }
+        if (online.conn && graceTimer !== null) {
+          // Koneksi lama setengah terbuka; ganti dengan sambungan baru
+          // agar tamu yang kembali tidak ditolak sebagai room penuh.
+          var stale = online.conn;
+          online.conn = null;
+          online.connected = false;
+          helloReceived = false;
+          try { stale.close(); } catch (e) {}
         }
         if (online.conn) {
           // Room penuh. Beri tahu sebentar, lalu tutup.
@@ -1165,10 +1425,30 @@
 
     online.leave = function (quiet) {
       var hadRoom = Boolean(online.peer || online.conn || online.roomCode);
-      if (!quiet && online.connected) send({ t: "leave" });
+      leaving = true;
+      cancelRejoin();
+      clearGrace();
+      var sentLeave = false;
+      if (!quiet && online.connected) sentLeave = send({ t: "leave" });
+      var flushConn = sentLeave ? online.conn : null;
+      var flushPeer = sentLeave ? online.peer : null;
+      if (sentLeave) {
+        // Beri waktu pesan leave terkirim sebelum transport dihancurkan,
+        // agar pihak lain tidak menganggapnya putus jaringan.
+        online.conn = null;
+        online.peer = null;
+        online.connected = false;
+      }
       resetMatchState();
       resetReady();
       destroyTransport();
+      if (sentLeave) {
+        setTimer(function () {
+          try { if (flushConn) flushConn.close(); } catch (e) {}
+          try { if (flushPeer) flushPeer.destroy(); } catch (e) {}
+        }, 400);
+      }
+      leaving = false;
       online.phase = "idle";
       online.visibility = "private";
       joinClaimId = "";
@@ -1844,6 +2124,34 @@
     } else if (event.type === "result") {
       app.cancelRace(false);
       showResult(event);
+    } else if (event.type === "opponent-disconnected") {
+      // Deadline lokal digeser sementara agar lomba tidak selesai
+      // sepihak selama tenggang; race-resync menetapkan nilai persis.
+      raceEndsAtLocal = Date.now() + (event.graceMs || 30000) + 5000;
+      if (typeof app.extendRace === "function") app.extendRace(raceEndsAtLocal);
+      setStatus("Lawan terputus. Menunggu lawan menyambung kembali.", true);
+    } else if (event.type === "rejoining") {
+      if (event.attempt === 1) {
+        raceEndsAtLocal = Date.now() + 40000;
+        if (typeof app.extendRace === "function") app.extendRace(raceEndsAtLocal);
+      }
+      setStatus("Koneksi terputus. Mencoba menyambung kembali (percobaan " +
+        event.attempt + " dari " + event.maxAttempts + ").", true);
+    } else if (event.type === "rejoined" || event.type === "opponent-rejoined") {
+      setStatus("Tersambung kembali. Lomba dilanjutkan.");
+    } else if (event.type === "race-resync") {
+      raceEndsAtLocal = event.endsAtLocal;
+      if (typeof app.extendRace === "function") app.extendRace(event.endsAtLocal);
+      if (event.opponentProgress) opponentStats = event.opponentProgress;
+      renderBars();
+      updateHudClock(Date.now());
+      startHudClock();
+      setStatus("Tersambung kembali. Lomba dilanjutkan.");
+    } else if (event.type === "rejoin-failed") {
+      if (event.roomCode) lastJoinCode = event.roomCode;
+      releasePendingClaim();
+      leaveRoomToSolo(event.message);
+      openPanel();
     } else if (event.type === "opponent-left") {
       leaveRoomToSolo(event.message + " Room masih terbuka untuk lawan lain.");
       if (online.visibility === "public") {
@@ -1851,6 +2159,7 @@
       }
       openPanel();
     } else if (event.type === "host-left") {
+      if (event.roomCode) lastJoinCode = event.roomCode;
       releasePendingClaim();
       leaveRoomToSolo(event.message);
       openPanel();

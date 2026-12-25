@@ -2490,6 +2490,19 @@
     return true;
   }
 
+  function extendRace(endsAtLocal) {
+    // Auto-rejoin: geser deadline lomba tanpa mereset progres ketikan.
+    if (!raceState || raceState.finished) return false;
+    raceState.endsAtLocal = Number(endsAtLocal) || raceState.endsAtLocal;
+    stopRaceTimer();
+    raceState.timerId = setTimeout(
+      finishRace,
+      Math.max(0, raceState.endsAtLocal - Date.now())
+    );
+    updateRaceClock();
+    return true;
+  }
+
   function cancelRace(returnToSolo) {
     document.body.classList.remove("race-active");
     if (raceState) {
@@ -3329,6 +3342,7 @@
       setLobbyLocked,
       buildRaceQueue,
       startRace,
+      extendRace,
       cancelRace,
       tickRace: updateRaceClock,
       getRaceStats,
