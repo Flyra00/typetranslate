@@ -99,6 +99,7 @@
   let collectionFilter = "all";
   let collectionStatusFilter = "all";
   let collectionSearchQuery = "";
+  let collectionSearchTimerId = null;
   let bookOpen = false;
   let mobileSettingsOpen = false;
   let keyboardOpen = false;
@@ -2847,6 +2848,7 @@
 
   collectionFilterEl.addEventListener("change", () => {
     collectionFilter = collectionFilterEl.value || "all";
+    cancelCollectionSearchRender();
     renderCollectionBook();
   });
 
@@ -2859,12 +2861,20 @@
       b.classList.toggle("active", isActive);
       b.setAttribute("aria-pressed", String(isActive));
     });
+    cancelCollectionSearchRender();
     renderCollectionBook();
   });
 
   collectionSearchEl.addEventListener("input", () => {
+    // State pencarian langsung diperbarui, tetapi render daftar (yang
+    // membangun ulang semua baris) ditunda 120ms agar mengetik cepat
+    // tidak memicu render penuh per ketukan.
     collectionSearchQuery = collectionSearchEl.value;
-    renderCollectionBook();
+    cancelCollectionSearchRender();
+    collectionSearchTimerId = setTimeout(() => {
+      collectionSearchTimerId = null;
+      if (bookOpen) renderCollectionBook();
+    }, 120);
   });
 
   collectionListEl.addEventListener("change", e => {
@@ -3140,6 +3150,13 @@
     return "Belum ada kosakata pada tingkat ini di dalam buku koleksi.";
   }
 
+  function cancelCollectionSearchRender() {
+    if (collectionSearchTimerId !== null) {
+      clearTimeout(collectionSearchTimerId);
+      collectionSearchTimerId = null;
+    }
+  }
+
   function renderCollectionBook() {
     updateCollectionSummary();
     const visibleWords = filterAndSortCollection(
@@ -3182,6 +3199,7 @@
     collectionBackdropEl.hidden = false;
     collectionPanelEl.hidden = false;
     bookBtnEl.setAttribute("aria-expanded", "true");
+    cancelCollectionSearchRender();
     renderCollectionBook();
     closeBookBtnEl.focus();
   }
@@ -3189,9 +3207,14 @@
   function closeBook({ skipAutoStart = false } = {}) {
     if (!bookOpen) return;
     bookOpen = false;
+    cancelCollectionSearchRender();
     collectionBackdropEl.hidden = true;
     collectionPanelEl.hidden = true;
     bookBtnEl.setAttribute("aria-expanded", "false");
+    // Lepas baris daftar dari DOM selama panel tertutup agar ratusan node
+    // tidak tertahan; state pencarian/saringan tetap disimpan dan daftar
+    // dirender ulang saat panel dibuka lagi.
+    collectionListEl.textContent = "";
     if (skipAutoStart) return;
     if (queue.length === 0 && !finished && words.length > 0) {
       start(false);

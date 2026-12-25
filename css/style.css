@@ -1119,6 +1119,14 @@ kbd {
   align-items: center;
   padding: 11px 0;
   border-bottom: 1px solid rgba(var(--border-rgb), 0.12);
+  /* Baris di luar layar tidak perlu di-layout/paint. Tinggi baris nyata
+     terukur 51px di desktop dan 64px di sheet mobile, tetapi
+     contain-intrinsic-size adalah ukuran content-box: kurangi padding
+     vertikal + border (22+1px desktop, 16+1px mobile) agar tinggi total
+     tidak berubah. Kata kunci auto membuat browser mengingat tinggi
+     asli baris yang pernah dirender, misalnya kata yang membungkus. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 28px;
 }
 
 .collection-item:last-child {
@@ -2172,6 +2180,7 @@ main {
     row-gap: 2px;
     min-height: 64px;
     padding: 8px 0;
+    contain-intrinsic-size: auto 47px;
   }
   .collection-check {
     grid-area: check;
