@@ -21,7 +21,7 @@
   var CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
   var JOIN_TIMEOUT_MS = 12000;
   var CONN_TIMEOUT_MS = 10000;
-  var PROGRESS_THROTTLE_MS = 250;
+  var PROGRESS_THROTTLE_MS = 100;
   var RESULT_GRACE_MS = 2500;
   var COUNTDOWN_MS = 3600;
 
@@ -104,7 +104,7 @@
   function createProgressAnimator(options) {
     var opts = options || {};
     var ownTauMs = Number(opts.ownTauMs) > 0 ? Number(opts.ownTauMs) : 55;
-    var opponentTauMs = Number(opts.opponentTauMs) > 0 ? Number(opts.opponentTauMs) : 150;
+    var opponentTauMs = Number(opts.opponentTauMs) > 0 ? Number(opts.opponentTauMs) : 90;
     if (Number(opts.tauMs) > 0) {
       ownTauMs = Number(opts.tauMs);
       opponentTauMs = Number(opts.tauMs);
