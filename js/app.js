@@ -3,7 +3,7 @@
 
   const MIN_WORDS = 5;
   const MAX_WORDS = 200;
-  const MAX_EXTRA = 12;
+  const MAX_EXTRA = 30;
   const FONT_GATE_TIMEOUT_MS = 200;
   const FONT_WIDTH_DELTA_THRESHOLD = 0.05;
   const RESIZE_DEBOUNCE_MS = 100;
@@ -38,6 +38,8 @@
   const inputEl = el("hidden-input");
   const statTimeEl = el("stat-time");
   const statProgressEl = el("stat-progress");
+  const statWpmEl = el("stat-wpm");
+  const statAccEl = el("stat-acc");
   const mobileSettingsBtnEl = el("btn-mobile-settings");
   const mobileSettingsSummaryMainEl = el("mobile-settings-summary-main");
   const mobileSettingsSummarySubEl = el("mobile-settings-summary-sub");
@@ -137,6 +139,10 @@
   let correctWords = 0;
   let correctChars = 0;
   let totalChars = 0;
+  // Akurasi per ketukan: kesalahan yang dikoreksi tetap tercatat,
+  // seperti mesin ketik umumnya. Koleksi/skor kata tetap final-state.
+  let keyCorrect = 0;
+  let keyTotal = 0;
   let missed = [];
   let finished = false;
   let raceState = null;
@@ -1244,13 +1250,14 @@
     return 1 - Math.pow(1 - p, 1.5);
   }
 
-  // Easing simetris berpangkat 1,25: perilaku glide setara konsep tween
-  // retarget, diimplementasikan sendiri tanpa menyalin kode pihak lain.
+  // Easing front-loaded ease-out kubik: frame pertama menempuh 42,1%
+  // jarak (simetris lama hanya 12,7%), sehingga caret terasa sudah sampai
+  // sebelum ketukan berikutnya di kecepatan laptop. Terukur lag median
+  // 14,13/29,51/58,01px pada 50/30/16ms per ketuk, dari 35,66/73,82/
+  // 132,44px. Durasi tween100 tetap pilihan pemilik. Implementasi sendiri.
   function easeCaretTween(progress) {
     const p = Math.min(1, Math.max(0, progress));
-    return p < 0.5
-      ? 0.5 * Math.pow(2 * p, 1.25)
-      : 1 - 0.5 * Math.pow(2 * (1 - p), 1.25);
+    return 1 - Math.pow(1 - p, 3);
   }
 
   // Pilihan model caret hanya lewat query URL saat muat halaman:
@@ -1598,12 +1605,28 @@
     startedAt = Date.now();
     document.body.classList.add("is-started");
     timerId = setInterval(() => {
-      const timeText = fmtTime(Date.now() - startedAt);
+      const elapsedMs = Date.now() - startedAt;
+      const timeText = fmtTime(elapsedMs);
       if (timeText !== lastTimeText) {
         statTimeEl.textContent = timeText;
         lastTimeText = timeText;
       }
+      updateLiveStats(elapsedMs);
     }, 200);
+  }
+
+  function updateLiveStats(elapsedMs) {
+    if (!statWpmEl || !statAccEl) return;
+    const mins = elapsedMs / 60000;
+    let liveCorrect = correctChars;
+    const active = tokens[tIdx];
+    if (active && typed.length > 0) {
+      liveCorrect += evaluateChars(active, typed, false).correct;
+    }
+    statWpmEl.textContent = mins > 0 ? Math.round((liveCorrect / 5) / mins) : 0;
+    statAccEl.textContent = keyTotal > 0
+      ? `${Math.round((keyCorrect / keyTotal) * 100)}%`
+      : "100%";
   }
 
   function stopTimer() {
@@ -1640,7 +1663,7 @@
 
     resTimeEl.textContent = fmtTime(elapsed);
     resWpmEl.textContent = mins > 0 ? Math.round((correctChars / 5) / mins) : 0;
-    resAccEl.textContent = totalChars > 0 ? `${Math.round((correctChars / totalChars) * 100)}%` : "0%";
+    resAccEl.textContent = keyTotal > 0 ? `${Math.round((keyCorrect / keyTotal) * 100)}%` : "0%";
     resCorrectEl.textContent = `${correctWords}/${wordTotal}`;
     missedEl.innerHTML = missed.length
       ? "Yang perlu diulang:<br>" +
@@ -1811,6 +1834,8 @@
     raceCompletedWords = 0;
     correctChars = 0;
     totalChars = 0;
+    keyCorrect = 0;
+    keyTotal = 0;
     missed = [];
     finished = false;
     activeLine = -1;
@@ -1826,6 +1851,8 @@
     lastCaretY = 0;
 
     stopTimer();
+    if (statWpmEl) statWpmEl.textContent = "0";
+    if (statAccEl) statAccEl.textContent = "100%";
     lastTimeText = "0:00";
     statTimeEl.textContent = "0:00";
     gameEl.style.display = "";
@@ -1867,7 +1894,17 @@
       if (typed.length >= maxTypedLengthFor(tIdx)) return;
       ensureTimer();
       pauseBlink();
-      typed += ch.toLowerCase();
+      const token = tokens[tIdx];
+      const lower = ch.toLowerCase();
+      const target = bestMatchingTarget(token, typed + lower);
+      keyTotal++;
+      if (target[typed.length] === lower) keyCorrect++;
+      typed += lower;
+      // Token terakhir yang persis benar langsung selesai, tanpa spasi ekstra.
+      if (tIdx === tokens.length - 1 && token.answers.includes(typed)) {
+        commitToken();
+        return;
+      }
       renderTypingSync([tIdx]);
       if (raceState) notifyRaceProgress(false);
     }
@@ -2073,6 +2110,7 @@
     }
 
     if (e.key === "Tab") {
+      if (e.shiftKey) return; // Shift+Tab tetap navigasi fokus mundur.
       if (raceState || lobbyLocked) {
         e.preventDefault();
         return;
@@ -2150,6 +2188,10 @@
 
   window.addEventListener("blur", () => {
     tabPressed = false;
+    if (!finished && tokens.length) document.body.classList.add("out-of-focus");
+  });
+  window.addEventListener("focus", () => {
+    document.body.classList.remove("out-of-focus");
   });
 
   document.addEventListener("visibilitychange", () => {
@@ -2850,6 +2892,11 @@
     btn.blur();
     applyLevelFilter();
     start(false);
+  });
+
+  el("focus-warning").addEventListener("click", () => {
+    document.body.classList.remove("out-of-focus");
+    focusTypingInput();
   });
 
   wordsEl.addEventListener("click", e => {

@@ -523,6 +523,20 @@ main {
   padding: 6px 0;
 }
 
+#focus-warning {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  font-size: 15px;
+  cursor: pointer;
+}
+body.out-of-focus #focus-warning { display: flex; }
+body.out-of-focus #words-wrapper { opacity: 0.35; filter: blur(2px); }
+
 #words-wrapper {
   position: relative;
   overflow: hidden;
