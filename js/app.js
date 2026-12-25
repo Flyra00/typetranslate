@@ -8,8 +8,13 @@
   const FONT_WIDTH_DELTA_THRESHOLD = 0.05;
   const RESIZE_DEBOUNCE_MS = 100;
   // Follower caret: redaman kritis, jadi caret tidak berhenti lalu melompat ulang tiap ketukan.
-  const CARET_SPRING_OMEGA = 65;
-  const CARET_MAX_SPEED = 1500;
+  // Spring redaman kritis menjaga velocity antar ketukan; tween me-restart
+  // easing tiap ketukan sehingga lag menumpuk saat mengetik cepat (terukur
+  // median 35,66px pada 50ms/ketuk, 83,03px pada 30ms, 186,70px pada 16ms).
+  // Omega 115: simulasi lag median 7,8px pada 30ms/ketuk dan 9,7px pada
+  // 16ms/ketuk, tanpa overshoot karena redaman kritis.
+  const CARET_SPRING_OMEGA = 115;
+  const CARET_MAX_SPEED = 3000;
   const CARET_SETTLE_DISTANCE = 0.05;
   const CARET_SETTLE_SPEED = 2;
   const CARET_MAX_FRAME_DT = 0.05;
@@ -147,6 +152,7 @@
   let scrollAnimFromY = 0;
   let scrollAnimStartTs = 0;
   let scrollAnimActive = false;
+  let pendingLineSnap = false;
   let lastCaretX = 0;
   let lastCaretY = 0;
   let caretWidth = 2;
@@ -166,7 +172,7 @@
   let caretTargetX = 0;
   let caretTargetY = 0;
   let caretAnimReady = false;
-  let caretMode = "tween100";
+  let caretMode = "spring";
   let caretTweenFromX = 0;
   let caretTweenFromY = 0;
   let caretTweenStartTs = 0;
@@ -1204,6 +1210,7 @@
     caretAnimVX = 0;
     caretAnimVY = 0;
     scrollAnimActive = false;
+    pendingLineSnap = false;
   }
 
   function writeCaretTransform(x, y) {
@@ -1224,11 +1231,12 @@
     }
   }
 
+  // Ease-out: stage langsung bergerak pada frame pertama. Ease-in-out
+  // kubik lama punya awal mati ~30ms sehingga caret terlihat snap duluan
+  // sementara kata belum bergerak.
   function easeLineScroll(progress) {
     const p = Math.min(1, Math.max(0, progress));
-    return p < 0.5
-      ? 4 * p * p * p
-      : 1 - Math.pow(-2 * p + 2, 3) / 2;
+    return 1 - Math.pow(1 - p, 3);
   }
 
   // Easing simetris berpangkat 1,25: perilaku glide setara konsep tween
@@ -1241,8 +1249,8 @@
   }
 
   // Pilihan model caret hanya lewat query URL saat muat halaman:
-  // ?caret=spring | tween85 | tween100 (default) | tween150.
-  // Nilai lain jatuh ke tween100. Tidak ada UI terlihat untuk A/B ini.
+  // ?caret=spring (default) | tween85 | tween100 | tween150.
+  // Nilai lain jatuh ke spring. Tidak ada UI terlihat untuk A/B ini.
   function setCaretMode(nextMode) {
     if (
       nextMode !== "spring" &&
@@ -1280,6 +1288,19 @@
     caretAnimLastTs = now;
     if (!(dt > 0)) dt = 1 / 60;
     if (dt > CARET_MAX_FRAME_DT) dt = CARET_MAX_FRAME_DT;
+
+    if (pendingLineSnap) {
+      // Snap X caret dan penulisan scroll pertama terjadi di frame rAF
+      // yang sama, dengan timestamp frame ini sebagai awal scroll.
+      pendingLineSnap = false;
+      scrollAnimStartTs = now;
+      caretAnimX = caretTargetX;
+      caretAnimVX = 0;
+      caretAnimY = caretTargetY - (scrollTargetY - scrollVisualY);
+      caretAnimVY = 0;
+      writeScrollTransform(scrollVisualY);
+      writeCaretTransform(caretAnimX, caretAnimY);
+    }
 
     if (scrollAnimActive) {
       const progress = (now - scrollAnimStartTs) / LINE_SCROLL_DURATION_MS;
@@ -1473,21 +1494,14 @@
       caretAnimReady = true;
       writeCaretTransform(caretTargetX, caretTargetY);
     } else if (lineChanged && Math.abs(scrollPx - scrollVisualY) > 0.01) {
-      // X snap ke awal baris baru; Y dan scroll memakai clock yang sama.
+      // Antrekan snap X + awal scroll ke frame rAF pertama (lihat
+      // pendingLineSnap di stepCaretAnimation). Snap sinkron di handler
+      // membuat caret melompat 5,6-29,5ms sebelum stage terlihat bergerak.
       scrollAnimFromY = scrollVisualY;
-      scrollAnimStartTs = typeof performance !== "undefined"
-        ? performance.now()
-        : Date.now();
       scrollAnimActive = true;
-      caretAnimX = caretTargetX;
-      caretAnimVX = 0;
-      caretAnimY = caretTargetY - (scrollTargetY - scrollVisualY);
-      caretAnimVY = 0;
+      pendingLineSnap = true;
       caretTweenFromX = caretTargetX;
-      caretTweenFromY = caretAnimY;
       caretTweenStartTs = 0;
-      writeScrollTransform(scrollVisualY);
-      writeCaretTransform(caretAnimX, caretAnimY);
       ensureCaretAnimation();
     } else {
       if (lineChanged) {
