@@ -179,7 +179,7 @@
   let caretTargetX = 0;
   let caretTargetY = 0;
   let caretAnimReady = false;
-  let caretMode = "tween100";
+  let caretMode = "spring";
   let caretTweenFromX = 0;
   let caretTweenFromY = 0;
   let caretTweenStartTs = 0;
