@@ -20,7 +20,7 @@
   const CARET_MAX_FRAME_DT = 0.05;
   const CARET_BLINK_IDLE_MS = 1000;
   const CARET_TWEEN_DURATIONS = { tween85: 85, tween100: 100, tween150: 150 };
-  const LINE_SCROLL_DURATION_MS = 160;
+  const LINE_SCROLL_DURATION_MS = 0; // instan seperti default Monkeytype (smoothLineScroll off)
   const WINDOW_LINES_BEFORE = 1;
   const WINDOW_LINES_AFTER = 3;
   const STORAGE_COLLECTION_KEY = "typetranslate.collection";
@@ -179,7 +179,7 @@
   let caretTargetX = 0;
   let caretTargetY = 0;
   let caretAnimReady = false;
-  let caretMode = "spring";
+  let caretMode = "tween100";
   let caretTweenFromX = 0;
   let caretTweenFromY = 0;
   let caretTweenStartTs = 0;
@@ -1256,8 +1256,12 @@
   // 14,13/29,51/58,01px pada 50/30/16ms per ketuk, dari 35,66/73,82/
   // 132,44px. Durasi tween100 tetap pilihan pemilik. Implementasi sendiri.
   function easeCaretTween(progress) {
+    // inOut pangkat 1,25 simetris, profil smoothCaret medium Monkeytype.
+    // Implementasi sendiri dari rumus easing standar.
     const p = Math.min(1, Math.max(0, progress));
-    return 1 - Math.pow(1 - p, 3);
+    return p < 0.5
+      ? Math.pow(2 * p, 1.25) / 2
+      : 1 - Math.pow(-2 * p + 2, 1.25) / 2;
   }
 
   // Pilihan model caret hanya lewat query URL saat muat halaman:
